@@ -1,0 +1,28 @@
+{
+	"name": "icst-dsplib",
+	"displayname": "ICST DSP Library",
+	"version": "0.1.0",
+	"author": "ICST, Zurich University of the Arts",
+	"description": "Max externals wrapping the ICST DSP Library (icst-dsplib).",
+	"homepatcher": "",
+	"max_version_min": "8.0",
+	"max_version_max": "none",
+	"os": {
+		"macintosh": {
+			"platform": [ "x64", "arm64" ],
+			"min_version": "10.11"
+		},
+		"windows": {
+			"platform": [ "x64" ],
+			"min_version": "none"
+		}
+	},
+	"tags": [ "audio", "DSP", "ICST" ],
+	"website": "https://github.com/ZHdK-ICST/icst-dsplib-max",
+	"package_extra": {
+		"reverse_domain": "ch.zhdk.icst",
+		"copyright": "Copyright (c) 2026, Zurich University of the Arts, Stefano Papetti",
+		"add_verinfo": true,
+		"exclude_from_collectives": "no"
+	}
+}

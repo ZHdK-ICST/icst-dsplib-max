@@ -1,0 +1,10 @@
+build/
+externals/
+tests/
+docs/*.maxref.xml
+.DS_Store
+*.xcodeproj/
+*.xcworkspace/
+.vscode/
+.idea/
+CMakeUserPresets.json
