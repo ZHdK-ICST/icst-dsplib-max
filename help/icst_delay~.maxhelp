@@ -277,34 +277,32 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 380.0, 390.0, 70.0, 22.0 ],
-					"text": "loadmess 1"
+					"patching_rect": [ 380.0, 390.0, 74.0, 22.0 ],
+					"text": "loadmess 50."
 				}
 			},
 			{
 				"box": {
 					"id": "obj-19",
-					"maxclass": "live.tab",
-					"num_lines_patching": 1,
-					"num_lines_presentation": 1,
+					"maxclass": "live.dial",
 					"numinlets": 1,
-					"numoutlets": 3,
-					"outlettype": [ "", "", "float" ],
+					"numoutlets": 2,
+					"outlettype": [ "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 380.0, 418.0, 300.0, 24.0 ],
+					"patching_rect": [ 380.0, 418.0, 62.0, 48.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "0% (Dry)", "50% (Mix)", "100% (Wet)" ],
-							"parameter_initial": [ 1.0 ],
+							"parameter_initial": [ 50.0 ],
 							"parameter_initial_enable": 1,
-							"parameter_longname": "Dry/Wet Mix",
-							"parameter_mmax": 2,
-							"parameter_shortname": "Mix",
-							"parameter_type": 2,
-							"parameter_unitstyle": 9
+							"parameter_longname": "Dry/Wet (%)",
+							"parameter_mmax": 100.0,
+							"parameter_mmin": 0.0,
+							"parameter_shortname": "Dry/Wet",
+							"parameter_type": 0,
+							"parameter_unitstyle": 5
 						}
 					},
-					"varname": "dry_wet_tab"
+					"varname": "dry_wet_dial"
 				}
 			},
 			{
@@ -314,8 +312,8 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "float" ],
-					"patching_rect": [ 380.0, 450.0, 39.0, 22.0 ],
-					"text": "* 0.5"
+					"patching_rect": [ 380.0, 474.0, 44.0, 22.0 ],
+					"text": "* 0.01"
 				}
 			},
 			{
@@ -325,7 +323,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 380.0, 478.0, 63.0, 22.0 ],
+					"patching_rect": [ 380.0, 502.0, 63.0, 22.0 ],
 					"text": "pack 0. 15."
 				}
 			},
@@ -336,7 +334,7 @@
 					"numinlets": 2,
 					"numoutlets": 2,
 					"outlettype": [ "signal", "bang" ],
-					"patching_rect": [ 380.0, 506.0, 55.0, 22.0 ],
+					"patching_rect": [ 380.0, 530.0, 55.0, 22.0 ],
 					"text": "line~ 0.5"
 				}
 			},
