@@ -58,10 +58,10 @@ inline void log_verbose(c74::min::logger& log_out, bool enabled, const char* ext
     log_out << oss.str() << c74::min::endl;
 }
 
-/// Posts a concise one-line info summary to the Max Console on demand.
+/// Posts a concise one-line status summary to the Max Console on demand.
 /// Never call from operator() (audio thread).
 template <typename... Args>
-inline void post_info(c74::min::logger& log_out, const char* external_name, const Args&... args)
+inline void post_status(c74::min::logger& log_out, const char* external_name, const Args&... args)
 {
     std::ostringstream oss;
     oss << "[" << external_name << "] ";

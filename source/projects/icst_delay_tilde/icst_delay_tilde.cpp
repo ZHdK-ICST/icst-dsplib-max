@@ -212,14 +212,14 @@ class icst_delay : public object<icst_delay>, public vector_operator<>
         }
     };
 
-    message<threadsafe::yes> info {
+    message<threadsafe::yes> status {
         this,
-        "info",
+        "status",
         "Print current parameter and DSP state summary to the Max Console.",
         MIN_FUNCTION {
             (void)args;
             (void)inlet;
-            icst_max::post_info(cout, "icst_delay~",
+            icst_max::post_status(cout, "icst_delay~",
                 "delay=", m_delay_ms.load(std::memory_order_acquire), " ms",
                 " | maxdelay=", m_maxdelay_ms.load(std::memory_order_acquire), " ms",
                 " | sr=", m_samplerate_hz.load(std::memory_order_acquire), " Hz",

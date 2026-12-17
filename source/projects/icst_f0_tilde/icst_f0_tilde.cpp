@@ -275,16 +275,16 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
         }
     };
 
-    message<threadsafe::yes> info {
+    message<threadsafe::yes> status {
         this,
-        "info",
+        "status",
         "Print current parameter and DSP state summary to the Max Console.",
         MIN_FUNCTION {
             (void)args;
             (void)inlet;
             static constexpr const char* k_names[4] = { "mcleod", "cs", "cs_biased", "yin" };
             const int idx = std::clamp(m_method_type.load(std::memory_order_acquire), 0, 3);
-            icst_max::post_info(cout, "icst_f0~",
+            icst_max::post_status(cout, "icst_f0~",
                 "method=", k_names[idx],
                 " | framesize=", m_framesize_val.load(std::memory_order_acquire),
                 " | hopsize=", m_hopsize_val.load(std::memory_order_acquire),

@@ -330,7 +330,7 @@
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [ 530.0, 92.0, 350.0, 20.0 ],
-					"text": "2. Estimation Method, Threshold, Verbose & Info"
+					"text": "2. Estimation Method, Threshold, Verbose & Status"
 				}
 			},
 			{
@@ -489,8 +489,8 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 845.0, 270.0, 32.0, 22.0 ],
-					"text": "info"
+					"patching_rect": [ 845.0, 270.0, 44.0, 22.0 ],
+					"text": "status"
 				}
 			},
 			{
