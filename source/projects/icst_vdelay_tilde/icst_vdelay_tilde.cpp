@@ -37,10 +37,10 @@ std::unique_ptr<icstdsp::VarDelay> create_var_delay(double maxdelay_ms, double s
 class icst_vdelay : public object<icst_vdelay>, public vector_operator<>
 {
   public:
-    MIN_DESCRIPTION { "Time-varying fractional delay line using 1st-order allpass interpolation (ICST DSP Library)." };
+    MIN_DESCRIPTION { "Fractional allpass delay line with smooth block gliding, suited for continuous delay-time modulation (flanger, chorus, vibrato, pitch-shift / Doppler)." };
     MIN_TAGS        { "audio, delay, dsp, icst" };
     MIN_AUTHOR      { "ICST, Zurich University of the Arts" };
-    MIN_RELATED     { "delay~, tapin~, tapout~" };
+    MIN_RELATED     { "icst_delay~, delay~, tapin~, tapout~" };
 
     inlet<>  m_in_sig   { this, "(signal) audio input" };
     inlet<>  m_in_delay { this, "(signal/float) delay time in ms", "signal" };

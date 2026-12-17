@@ -4,7 +4,10 @@ Max 8/9 externals wrapping [ZHdK-ICST/icst-dsplib](https://github.com/ZHdK-ICST/
 
 ## Externals
 
-- **`icst_vdelay~`** — Time-varying fractional delay line using 1st-order allpass interpolation (`icstdsp::VarDelay`), supporting both control-rate block gliding and audio-rate delay modulation.
+| External | `icst-dsplib` Class | Description |
+| --- | --- | --- |
+| **`icst_delay~`** | `icstdsp::Delay` | Integer-sample delay line with automatic 20 ms crossfade on delay-time changes, enabling clickless, pitch-shift-free discrete delay switching. |
+| **`icst_vdelay~`** | `icstdsp::VarDelay` | Fractional allpass delay line with smooth block gliding, suited for continuous delay-time modulation (flanger, chorus, vibrato, pitch-shift / Doppler). |
 
 ## Clone & Build
 
