@@ -146,6 +146,79 @@ SCENARIO("icst_f0~ fundamental frequency and tonality tracking")
             REQUIRE(obj.last_tonality() > 0.9);
         }
 
+        WHEN("method is switched at runtime on the same instance with a noisy multi-harmonic signal")
+        {
+            constexpr double sr     = 48000.0;
+            constexpr double two_pi = 2.0 * 3.14159265358979323846;
+            std::vector<double> complex_sig(2048, 0.0);
+            uint32_t rng = 987654321u;
+            for (size_t i = 0; i < complex_sig.size(); ++i) {
+                const double t = static_cast<double>(i) / sr;
+                rng            = rng * 1664525u + 1013904223u;
+                const double n = ((static_cast<double>(rng) / 2147483648.0) - 1.0) * 0.25;
+                // Multi-harmonic signal (220 Hz + 2nd/3rd/4th harmonics) + additive noise
+                complex_sig[i] = 0.35 * std::sin(two_pi * 220.0 * t)
+                                 + 0.45 * std::sin(two_pi * 440.0 * t + 0.3)
+                                 + 0.25 * std::sin(two_pi * 660.0 * t + 0.7)
+                                 + 0.15 * std::sin(two_pi * 880.0 * t + 1.1)
+                                 + n;
+            }
+
+            obj.m_threshold = 0.0;
+
+            obj.m_method = "mcleod";
+            REQUIRE(obj.method_type() == 0);
+            obj.dspsetup({ sr, 64 });
+            feed_signal(obj, complex_sig, 64);
+            const double ton_mcleod = obj.last_tonality();
+            const double f0_mcleod  = obj.last_f0_hz();
+
+            obj.m_method = "cs";
+            REQUIRE(obj.method_type() == 1);
+            obj.dspsetup({ sr, 64 });
+            feed_signal(obj, complex_sig, 64);
+            const double ton_cs = obj.last_tonality();
+            const double f0_cs  = obj.last_f0_hz();
+
+            obj.m_method = "cs_biased";
+            REQUIRE(obj.method_type() == 2);
+            obj.dspsetup({ sr, 64 });
+            feed_signal(obj, complex_sig, 64);
+            const double ton_cs_biased = obj.last_tonality();
+            const double f0_cs_biased  = obj.last_f0_hz();
+
+            // Also verify Max "symbol yin" pair (as emitted by live.tab/umenu outlet 1 -> prepend method)
+            obj.m_method.set({ symbol("symbol"), symbol("yin") });
+            REQUIRE(obj.method_type() == 3);
+            REQUIRE(obj.m_method.get() == symbol("yin"));
+            obj.dspsetup({ sr, 64 });
+            feed_signal(obj, complex_sig, 64);
+            const double ton_yin = obj.last_tonality();
+            const double f0_yin  = obj.last_f0_hz();
+
+            // Also verify integer index switching (0..3)
+            obj.m_method.set({ atom(2) });
+            REQUIRE(obj.method_type() == 2);
+            REQUIRE(obj.m_method.get() == symbol("cs_biased"));
+
+            THEN("switching method updates the active estimator type and produces distinct outputs")
+            {
+                REQUIRE(std::isfinite(f0_mcleod));
+                REQUIRE(std::isfinite(f0_cs));
+                REQUIRE(std::isfinite(f0_cs_biased));
+                REQUIRE(std::isfinite(f0_yin));
+                REQUIRE(std::isfinite(ton_mcleod));
+                REQUIRE(std::isfinite(ton_cs));
+                REQUIRE(std::isfinite(ton_cs_biased));
+                REQUIRE(std::isfinite(ton_yin));
+                // YIN computes tonality from CMNDF (1 - nmax), measurably distinct from autocorrelation methods
+                const bool tonality_differs = (std::abs(ton_yin - ton_mcleod) > 1e-3)
+                                              || (std::abs(ton_yin - ton_cs) > 1e-3)
+                                              || (std::abs(ton_yin - ton_cs_biased) > 1e-3);
+                REQUIRE(tonality_differs);
+            }
+        }
+
         WHEN("attributes receive out-of-range values")
         {
             obj.m_framesize = 64;

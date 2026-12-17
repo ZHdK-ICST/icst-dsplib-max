@@ -81,6 +81,11 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
         return m_last_tonality.load(std::memory_order_acquire);
     }
 
+    int method_type() const
+    {
+        return m_method_type.load(std::memory_order_acquire);
+    }
+
   private:
     std::atomic<double> m_samplerate_hz { k_default_samplerate_hz };
     std::atomic<int>    m_framesize_val { k_default_framesize };
@@ -127,6 +132,7 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
         "mcleod",
         description { "Pitch estimation algorithm: mcleod (0), cs (1), cs_biased (2), yin (3)." },
         range { "mcleod", "cs", "cs_biased", "yin" },
+        style::enum_symbol,
         setter {
             MIN_FUNCTION {
                 (void)inlet;
@@ -134,13 +140,17 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
                     m_method_type.store(0, std::memory_order_release);
                     return { symbol("mcleod") };
                 }
-                if (args[0].a_type == c74::max::A_LONG || args[0].a_type == c74::max::A_FLOAT) {
-                    const int idx = std::clamp(static_cast<int>(args[0]), 0, 3);
+                // Handle both direct atoms ("yin", 3) and Max "symbol yin" pairs (e.g. from live.tab/umenu outlet 1 -> prepend method).
+                const size_t val_idx = (args.size() >= 2 && args[0].a_type == c74::max::A_SYM && symbol(args[0]) == "symbol") ? 1 : 0;
+                const atom&  val     = args[val_idx];
+
+                if (val.a_type == c74::max::A_LONG || val.a_type == c74::max::A_FLOAT) {
+                    const int idx = std::clamp(static_cast<int>(val), 0, 3);
                     static constexpr const char* k_names[4] = { "mcleod", "cs", "cs_biased", "yin" };
                     m_method_type.store(idx, std::memory_order_release);
                     return { symbol(k_names[idx]) };
                 }
-                const symbol s = args[0];
+                const symbol s = val;
                 if (s == "cs") {
                     m_method_type.store(1, std::memory_order_release);
                     return { symbol("cs") };

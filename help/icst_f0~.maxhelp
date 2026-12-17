@@ -291,13 +291,36 @@
 			},
 			{
 				"box": {
+					"id": "obj-44",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 2,
+					"outlettype": [ "", "" ],
+					"patching_rect": [ 430.0, 180.0, 77.0, 22.0 ],
+					"text": "route symbol"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-16",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 430.0, 182.0, 96.0, 22.0 ],
+					"patching_rect": [ 430.0, 210.0, 96.0, 22.0 ],
 					"text": "prepend method"
+				}
+			},
+			{
+				"box": {
+					"attr": "method",
+					"id": "obj-45",
+					"maxclass": "attrui",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"parameter_enable": 0,
+					"patching_rect": [ 430.0, 290.0, 185.0, 22.0 ]
 				}
 			},
 			{
@@ -702,14 +725,32 @@
 			},
 			{
 				"patchline": {
-					"destination": [ "obj-16", 0 ],
+					"destination": [ "obj-44", 0 ],
 					"source": [ "obj-15", 1 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-16", 0 ],
+					"source": [ "obj-44", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-16", 0 ],
+					"source": [ "obj-44", 1 ]
 				}
 			},
 			{
 				"patchline": {
 					"destination": [ "obj-20", 0 ],
 					"source": [ "obj-16", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-20", 0 ],
+					"source": [ "obj-45", 0 ]
 				}
 			},
 			{
