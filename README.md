@@ -8,6 +8,7 @@ Max 8/9 externals wrapping [ZHdK-ICST/icst-dsplib](https://github.com/ZHdK-ICST/
 | --- | --- | --- |
 | **`icst_delay~`** | `icstdsp::Delay` | Integer-sample delay line with automatic 20 ms crossfade on delay-time changes, enabling clickless, pitch-shift-free discrete delay switching. |
 | **`icst_vdelay~`** | `icstdsp::VarDelay` | Fractional allpass delay line with smooth block gliding, suited for continuous delay-time modulation (flanger, chorus, vibrato, pitch-shift / Doppler). |
+| **`icst_f0~`** | `icstdsp::AudioAnalysis::fundamental` | Real-time fundamental frequency (pitch) and tonality tracker supporting four autocorrelation-based estimators (`mcleod`, `cs`, `cs_biased`, `yin`). |
 
 ## Clone & Build
 
