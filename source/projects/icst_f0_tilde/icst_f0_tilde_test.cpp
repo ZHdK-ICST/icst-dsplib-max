@@ -58,6 +58,8 @@ SCENARIO("icst_f0~ fundamental frequency and tonality tracking")
     {
         test_wrapper<icst_f0> an_instance;
         icst_f0&              obj = an_instance;
+        REQUIRE(obj.method_type() == 3);
+        REQUIRE(obj.m_method.get() == symbol("yin"));
         obj.dspsetup({ 48000.0, 64 });
 
         WHEN("fed a 440 Hz and 220 Hz sine wave across all 4 estimation methods")

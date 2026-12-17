@@ -4,6 +4,7 @@
 /// @license    BSD 2-Clause License (see LICENSE).
 
 #include "c74_min.h"
+#include "icst_max_common.h"
 #include "Common.h"
 #include "AudioSynth.h"
 
@@ -54,15 +55,18 @@ class icst_vdelay : public object<icst_vdelay>, public vector_operator<>
         const double valid_sr = (std::isfinite(sr) && sr > 0.0) ? sr : k_default_samplerate_hz;
         m_samplerate_hz.store(valid_sr, std::memory_order_release);
         m_active_delay = create_var_delay(k_default_maxdelay_ms, valid_sr);
+        icst_max::post_startup_banner<icst_vdelay>(cout, "icst_vdelay~");
     }
 
     ~icst_vdelay() override = default;
 
     // Declare state members before attributes/arguments that may reference them.
   private:
-    std::atomic<double> m_samplerate_hz { k_default_samplerate_hz };
-    std::atomic<double> m_delay_ms      { k_default_delay_ms };
-    std::atomic<double> m_maxdelay_ms   { k_default_maxdelay_ms };
+    std::atomic<double> m_samplerate_hz   { k_default_samplerate_hz };
+    std::atomic<long>   m_vector_size     { 64 };
+    std::atomic<double> m_delay_ms        { k_default_delay_ms };
+    std::atomic<double> m_maxdelay_ms     { k_default_maxdelay_ms };
+    std::atomic<bool>   m_verbose_enabled { false };
 
     std::mutex                         m_swap_mutex;
     std::unique_ptr<icstdsp::VarDelay> m_active_delay;
@@ -105,6 +109,8 @@ class icst_vdelay : public object<icst_vdelay>, public vector_operator<>
                     m_delay_ms.store(val, std::memory_order_release);
                 }
                 schedule_delay_reinit(val);
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_vdelay~",
+                    "maxdelay = ", val, " ms");
                 return { val };
             }
         }
@@ -126,6 +132,26 @@ class icst_vdelay : public object<icst_vdelay>, public vector_operator<>
                 }
                 val = std::clamp(val, 0.0, max_ms);
                 m_delay_ms.store(val, std::memory_order_release);
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_vdelay~",
+                    "delay = ", val, " ms");
+                return { val };
+            }
+        }
+    };
+
+    attribute<bool, threadsafe::yes> m_verbose {
+        this,
+        "verbose",
+        false,
+        description { "Enable control-thread logging of parameter changes and DSP setup to the Max Console." },
+        setter {
+            MIN_FUNCTION {
+                (void)inlet;
+                const bool val = !args.empty() && static_cast<bool>(args[0]);
+                m_verbose_enabled.store(val, std::memory_order_release);
+                if (val) {
+                    icst_max::log_verbose(cout, true, "icst_vdelay~", "verbose = 1");
+                }
                 return { val };
             }
         }
@@ -172,6 +198,25 @@ class icst_vdelay : public object<icst_vdelay>, public vector_operator<>
             (void)args;
             (void)inlet;
             schedule_delay_reinit(m_maxdelay_ms.load(std::memory_order_acquire));
+            icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_vdelay~",
+                "clear (delay buffer zeroed)");
+            return {};
+        }
+    };
+
+    message<threadsafe::yes> info {
+        this,
+        "info",
+        "Print current parameter and DSP state summary to the Max Console.",
+        MIN_FUNCTION {
+            (void)args;
+            (void)inlet;
+            icst_max::post_info(cout, "icst_vdelay~",
+                "delay=", m_delay_ms.load(std::memory_order_acquire), " ms",
+                " | maxdelay=", m_maxdelay_ms.load(std::memory_order_acquire), " ms",
+                " | inlet2_sig=", (m_in_delay.has_signal_connection() ? "yes" : "no"),
+                " | sr=", m_samplerate_hz.load(std::memory_order_acquire), " Hz",
+                " | vs=", m_vector_size.load(std::memory_order_acquire));
             return {};
         }
     };
@@ -189,6 +234,9 @@ class icst_vdelay : public object<icst_vdelay>, public vector_operator<>
                                   : 64;
 
             m_samplerate_hz.store(sr, std::memory_order_release);
+            m_vector_size.store(vs, std::memory_order_release);
+            icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_vdelay~",
+                "dspsetup: sr=", sr, " Hz, vs=", vs);
 
             const size_t required_scratch = std::max<size_t>(static_cast<size_t>(vs), k_min_scratch_frames);
             if (m_scratch_in.size() < required_scratch) {

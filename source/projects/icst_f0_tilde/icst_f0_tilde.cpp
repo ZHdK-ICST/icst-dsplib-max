@@ -4,6 +4,7 @@
 /// @license    BSD 2-Clause License (see LICENSE).
 
 #include "c74_min.h"
+#include "icst_max_common.h"
 #include "Common.h"
 #include "AudioAnalysis.h"
 
@@ -67,6 +68,7 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
         const double valid_sr = (std::isfinite(sr) && sr > 0.0) ? sr : k_default_samplerate_hz;
         m_samplerate_hz.store(valid_sr, std::memory_order_release);
         m_active_state = create_f0_state(k_default_framesize);
+        icst_max::post_startup_banner<icst_f0>(cout, "icst_f0~");
     }
 
     ~icst_f0() override = default;
@@ -87,11 +89,13 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
     }
 
   private:
-    std::atomic<double> m_samplerate_hz { k_default_samplerate_hz };
-    std::atomic<int>    m_framesize_val { k_default_framesize };
-    std::atomic<int>    m_hopsize_val   { k_default_hopsize };
-    std::atomic<int>    m_method_type   { 0 };
-    std::atomic<double> m_threshold_val { 0.0 };
+    std::atomic<double> m_samplerate_hz   { k_default_samplerate_hz };
+    std::atomic<long>   m_vector_size     { 64 };
+    std::atomic<int>    m_framesize_val   { k_default_framesize };
+    std::atomic<int>    m_hopsize_val     { k_default_hopsize };
+    std::atomic<int>    m_method_type     { 3 }; // default: yin
+    std::atomic<double> m_threshold_val   { 0.0 };
+    std::atomic<bool>   m_verbose_enabled { false };
 
     std::atomic<double> m_last_f0_hz    { 0.0 };
     std::atomic<double> m_last_tonality { 0.0 };
@@ -129,42 +133,43 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
     attribute<symbol, threadsafe::yes> m_method {
         this,
         "method",
-        "mcleod",
-        description { "Pitch estimation algorithm: mcleod (0), cs (1), cs_biased (2), yin (3)." },
+        "yin",
+        description { "Pitch estimation algorithm: mcleod (0), cs (1), cs_biased (2), yin (3, default)." },
         range { "mcleod", "cs", "cs_biased", "yin" },
         style::enum_symbol,
         setter {
             MIN_FUNCTION {
                 (void)inlet;
-                if (args.empty()) {
-                    m_method_type.store(0, std::memory_order_release);
-                    return { symbol("mcleod") };
-                }
-                // Handle both direct atoms ("yin", 3) and Max "symbol yin" pairs (e.g. from live.tab/umenu outlet 1 -> prepend method).
-                const size_t val_idx = (args.size() >= 2 && args[0].a_type == c74::max::A_SYM && symbol(args[0]) == "symbol") ? 1 : 0;
-                const atom&  val     = args[val_idx];
+                static constexpr const char* k_names[4] = { "mcleod", "cs", "cs_biased", "yin" };
+                int idx = 3; // default: yin
+                if (!args.empty()) {
+                    // Handle both direct atoms ("yin", 3) and Max "symbol yin" pairs (e.g. from live.tab/umenu outlet 1 -> prepend method).
+                    const size_t val_idx = (args.size() >= 2 && args[0].a_type == c74::max::A_SYM && symbol(args[0]) == "symbol") ? 1 : 0;
+                    const atom&  val     = args[val_idx];
 
-                if (val.a_type == c74::max::A_LONG || val.a_type == c74::max::A_FLOAT) {
-                    const int idx = std::clamp(static_cast<int>(val), 0, 3);
-                    static constexpr const char* k_names[4] = { "mcleod", "cs", "cs_biased", "yin" };
-                    m_method_type.store(idx, std::memory_order_release);
-                    return { symbol(k_names[idx]) };
+                    if (val.a_type == c74::max::A_LONG || val.a_type == c74::max::A_FLOAT) {
+                        idx = std::clamp(static_cast<int>(val), 0, 3);
+                    }
+                    else {
+                        const symbol s = val;
+                        if (s == "mcleod") {
+                            idx = 0;
+                        }
+                        else if (s == "cs") {
+                            idx = 1;
+                        }
+                        else if (s == "cs_biased") {
+                            idx = 2;
+                        }
+                        else if (s == "yin") {
+                            idx = 3;
+                        }
+                    }
                 }
-                const symbol s = val;
-                if (s == "cs") {
-                    m_method_type.store(1, std::memory_order_release);
-                    return { symbol("cs") };
-                }
-                if (s == "cs_biased") {
-                    m_method_type.store(2, std::memory_order_release);
-                    return { symbol("cs_biased") };
-                }
-                if (s == "yin") {
-                    m_method_type.store(3, std::memory_order_release);
-                    return { symbol("yin") };
-                }
-                m_method_type.store(0, std::memory_order_release);
-                return { symbol("mcleod") };
+                m_method_type.store(idx, std::memory_order_release);
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_f0~",
+                    "method = ", k_names[idx], " (", idx, ")");
+                return { symbol(k_names[idx]) };
             }
         }
     };
@@ -185,6 +190,8 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
                     m_hopsize_val.store(val, std::memory_order_release);
                 }
                 schedule_state_reinit(val);
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_f0~",
+                    "framesize = ", val);
                 return { val };
             }
         }
@@ -203,6 +210,8 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
                 int val           = args.empty() ? k_default_hopsize : static_cast<int>(args[0]);
                 val               = std::clamp(val, k_min_hopsize, std::max(k_min_hopsize, max_hop));
                 m_hopsize_val.store(val, std::memory_order_release);
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_f0~",
+                    "hopsize = ", val);
                 return { val };
             }
         }
@@ -223,6 +232,26 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
                 }
                 val = std::clamp(val, 0.0, 1.0);
                 m_threshold_val.store(val, std::memory_order_release);
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_f0~",
+                    "threshold = ", val);
+                return { val };
+            }
+        }
+    };
+
+    attribute<bool, threadsafe::yes> m_verbose {
+        this,
+        "verbose",
+        false,
+        description { "Enable control-thread logging of parameter changes and DSP setup to the Max Console." },
+        setter {
+            MIN_FUNCTION {
+                (void)inlet;
+                const bool val = !args.empty() && static_cast<bool>(args[0]);
+                m_verbose_enabled.store(val, std::memory_order_release);
+                if (val) {
+                    icst_max::log_verbose(cout, true, "icst_f0~", "verbose = 1");
+                }
                 return { val };
             }
         }
@@ -246,6 +275,26 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
         }
     };
 
+    message<threadsafe::yes> info {
+        this,
+        "info",
+        "Print current parameter and DSP state summary to the Max Console.",
+        MIN_FUNCTION {
+            (void)args;
+            (void)inlet;
+            static constexpr const char* k_names[4] = { "mcleod", "cs", "cs_biased", "yin" };
+            const int idx = std::clamp(m_method_type.load(std::memory_order_acquire), 0, 3);
+            icst_max::post_info(cout, "icst_f0~",
+                "method=", k_names[idx],
+                " | framesize=", m_framesize_val.load(std::memory_order_acquire),
+                " | hopsize=", m_hopsize_val.load(std::memory_order_acquire),
+                " | threshold=", m_threshold_val.load(std::memory_order_acquire),
+                " | sr=", m_samplerate_hz.load(std::memory_order_acquire), " Hz",
+                " | vs=", m_vector_size.load(std::memory_order_acquire));
+            return {};
+        }
+    };
+
     message<> dspsetup {
         this,
         "dspsetup",
@@ -254,7 +303,13 @@ class icst_f0 : public object<icst_f0>, public vector_operator<>
             const double sr = (!args.empty() && std::isfinite(static_cast<double>(args[0])) && static_cast<double>(args[0]) > 0.0)
                                   ? static_cast<double>(args[0])
                                   : k_default_samplerate_hz;
+            const long vs   = (args.size() > 1 && static_cast<long>(args[1]) > 0)
+                                  ? static_cast<long>(args[1])
+                                  : 64;
             m_samplerate_hz.store(sr, std::memory_order_release);
+            m_vector_size.store(vs, std::memory_order_release);
+            icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_f0~",
+                "dspsetup: sr=", sr, " Hz, vs=", vs);
 
             auto fresh_state = create_f0_state(m_framesize_val.load(std::memory_order_acquire));
             std::unique_ptr<f0_state> old_active;
