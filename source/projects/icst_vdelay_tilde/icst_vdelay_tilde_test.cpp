@@ -279,6 +279,40 @@ SCENARIO("icst_vdelay~ impulse delay accuracy and DSP behavior")
             }
         }
 
+        WHEN("inlet 2 carries a constant delay signal differing from the delay attribute")
+        {
+            // Attribute is set to 20.0 ms (960 samples), while inlet 2 drives 2.0 ms (96 samples) then 5.0 ms (240 samples).
+            obj.m_delay = 20.0;
+
+            std::vector<double> warmup_sig(64, 0.0);
+            std::vector<double> dmod_2ms_warm(64, 2.0);
+            process_blocks(obj, warmup_sig, &dmod_2ms_warm, 64);
+
+            std::vector<double> impulse_2ms(256, 0.0);
+            impulse_2ms[0] = 1.0;
+            std::vector<double> dmod_2ms(256, 2.0);
+            auto out_2ms = process_blocks(obj, impulse_2ms, &dmod_2ms, 64);
+
+            std::vector<double> dmod_5ms_warm(64, 5.0);
+            process_blocks(obj, warmup_sig, &dmod_5ms_warm, 64);
+
+            std::vector<double> impulse_5ms(384, 0.0);
+            impulse_5ms[0] = 1.0;
+            std::vector<double> dmod_5ms(384, 5.0);
+            auto out_5ms = process_blocks(obj, impulse_5ms, &dmod_5ms, 64);
+
+            THEN("the output delay follows inlet 2 signal rather than the attribute value")
+            {
+                REQUIRE(all_finite(out_2ms));
+                REQUIRE(find_peak_index(out_2ms) == 96);
+                REQUIRE(out_2ms[96] > 0.9);
+
+                REQUIRE(all_finite(out_5ms));
+                REQUIRE(find_peak_index(out_5ms) == 240);
+                REQUIRE(out_5ms[240] > 0.9);
+            }
+        }
+
         c74::max::object_free(wrap);
     }
 }
