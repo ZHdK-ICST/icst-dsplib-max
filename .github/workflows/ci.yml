@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    name: macOS (Universal x86_64 + arm64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+          -DICSTDSP_USE_SSE2=OFF
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Verify Universal Binary slices and codesign
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=(externals/*.mxo)
+          if [ ${#bundles[@]} -eq 0 ]; then
+            echo "Error: no .mxo bundles found in externals/"
+            exit 1
+          fi
+          for bundle in "${bundles[@]}"; do
+            name=$(basename "$bundle" .mxo)
+            bin="$bundle/Contents/MacOS/$name"
+            info=$(lipo -info "$bin")
+            echo "$info"
+            echo "$info" | grep -q "x86_64"
+            echo "$info" | grep -q "arm64"
+            codesign --verify --deep --strict "$bundle"
+          done
+
+  windows:
+    name: Windows (MSVC x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Run CTest
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Verify .mxe64 externals
+        shell: pwsh
+        run: |
+          $externals = Get-ChildItem -Path externals -Filter "*.mxe64"
+          if (-not $externals) {
+            Write-Error "No .mxe64 externals found in externals/"
+            exit 1
+          }
+          $externals | ForEach-Object { Write-Host $_.Name }
