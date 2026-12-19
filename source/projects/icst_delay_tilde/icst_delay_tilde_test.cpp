@@ -198,6 +198,58 @@ SCENARIO("icst_delay~ integer delay accuracy and clickless crossfade behavior")
             }
         }
 
+        WHEN("jumping delay time with zlevel = 0.0 vs zlevel = 1.0")
+        {
+            constexpr double sr     = 48000.0;
+            constexpr double freq   = 440.0;
+            constexpr double two_pi = 2.0 * 3.14159265358979323846;
+
+            // Stage 1: 20 ms fade-out (960 smp). Stage 2: 50 ms refill wait (2400 smp, idx ~960..3360).
+            // Probe the middle of Stage 2 (idx 1500..2800).
+            constexpr size_t probe_start = 1500;
+            constexpr size_t probe_end   = 2800;
+
+            auto measure_stage2 = [&](double zlev) {
+                obj.m_zlevel = zlev;
+                obj.m_delay  = 10.0;
+                obj.dspsetup({ sr, 64 });
+
+                const size_t n_warm = settle_samples(10.0, sr);
+                std::vector<double> s_warm(n_warm, 0.0);
+                for (size_t i = 0; i < n_warm; ++i) {
+                    s_warm[i] = 0.5 * std::sin(two_pi * freq * static_cast<double>(i) / sr);
+                }
+                process_blocks(obj, s_warm, 64);
+
+                obj.m_delay = 50.0;
+                const size_t n_trans = settle_samples(50.0, sr);
+                std::vector<double> s_trans(n_trans, 0.0);
+                for (size_t i = 0; i < n_trans; ++i) {
+                    s_trans[i] = 0.5 * std::sin(two_pi * freq * static_cast<double>(n_warm + i) / sr);
+                }
+                auto out = process_blocks(obj, s_trans, 64);
+
+                double max_abs = 0.0;
+                double sum_sq  = 0.0;
+                for (size_t i = probe_start; i < probe_end; ++i) {
+                    max_abs = std::max(max_abs, std::abs(out[i]));
+                    sum_sq += out[i] * out[i];
+                }
+                return std::pair<double, double>{ max_abs, std::sqrt(sum_sq / static_cast<double>(probe_end - probe_start)) };
+            };
+
+            const auto [mute_max, mute_rms] = measure_stage2(0.0);
+            const auto [dry_max, dry_rms]   = measure_stage2(1.0);
+            (void)mute_rms;
+            (void)dry_max;
+
+            THEN("zlevel = 0.0 mutes Stage 2 and zlevel = 1.0 passes full dry signal")
+            {
+                REQUIRE(mute_max < 1e-5);
+                REQUIRE(dry_rms > 0.3);
+            }
+        }
+
         WHEN("attributes receive out-of-range values")
         {
             obj.m_maxdelay = 500000.0;
@@ -212,6 +264,12 @@ SCENARIO("icst_delay~ integer delay accuracy and clickless crossfade behavior")
 
             obj.m_delay = -10.0;
             REQUIRE(static_cast<double>(obj.m_delay) == Approx(0.0));
+
+            obj.m_zlevel = 2.5;
+            REQUIRE(static_cast<double>(obj.m_zlevel) == Approx(1.0));
+
+            obj.m_zlevel = -0.5;
+            REQUIRE(static_cast<double>(obj.m_zlevel) == Approx(0.0));
         }
     }
 }

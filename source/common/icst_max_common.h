@@ -16,7 +16,7 @@
 #endif
 
 #ifndef ICST_DSPLIB_VERSION
-#define ICST_DSPLIB_VERSION "1.3.1"
+#define ICST_DSPLIB_VERSION "1.3.2"
 #endif
 
 #ifndef ICST_MAX_REPO_URL
@@ -37,7 +37,7 @@ inline void post_startup_banner(c74::min::logger& log_out, const char* external_
     std::call_once(s_banner_once, [&]() {
         std::ostringstream oss;
         oss << external_name
-            << " — ICST DSP Library Max Package v" << ICST_MAX_PKG_VERSION
+            << " - ICST DSP Library Max Package v" << ICST_MAX_PKG_VERSION
             << " (icst-dsplib v" << ICST_DSPLIB_VERSION
             << ") | " << ICST_MAX_REPO_URL;
         log_out << oss.str() << c74::min::endl;

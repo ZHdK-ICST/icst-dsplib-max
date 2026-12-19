@@ -35,19 +35,20 @@ int ms_to_int_samples(double ms, double samplerate_hz, int max_samples)
     return static_cast<int>(std::clamp<long>(rounded, 0L, static_cast<long>(max_samples)));
 }
 
-std::unique_ptr<icstdsp::Delay> create_delay(double maxdelay_ms, double samplerate_hz)
+std::unique_ptr<icstdsp::Delay> create_delay(double maxdelay_ms, double samplerate_hz, double zlevel)
 {
     const double sr          = (std::isfinite(samplerate_hz) && samplerate_hz > 0.0) ? samplerate_hz : k_default_samplerate_hz;
     const double max_ms      = std::clamp(maxdelay_ms, k_min_maxdelay_ms, k_max_maxdelay_ms);
+    const double z           = std::isfinite(zlevel) ? std::clamp(zlevel, 0.0, 1.0) : 1.0;
     const int    max_samples = std::max(1, static_cast<int>(std::ceil(max_ms * sr * 0.001)));
-    return std::make_unique<icstdsp::Delay>(max_samples, static_cast<float>(sr), 1.0f);
+    return std::make_unique<icstdsp::Delay>(max_samples, static_cast<float>(sr), static_cast<float>(z));
 }
 } // namespace
 
 class icst_delay : public object<icst_delay>, public vector_operator<>
 {
   public:
-    MIN_DESCRIPTION { "Integer-sample delay line with automatic 20 ms crossfade on delay-time changes, enabling clickless, pitch-shift-free discrete delay switching." };
+    MIN_DESCRIPTION { "Integer-sample delay line with clickless, Doppler-free 3-stage switching (20 ms fade to zlevel * dry, refill wait, 20 ms fade to new delay)." };
     MIN_TAGS        { "audio, delay, dsp, icst" };
     MIN_AUTHOR      { "ICST, Zurich University of the Arts" };
     MIN_RELATED     { "icst_vdelay~, delay~, tapin~, tapout~" };
@@ -63,7 +64,7 @@ class icst_delay : public object<icst_delay>, public vector_operator<>
         const double sr       = vector_operator<>::samplerate();
         const double valid_sr = (std::isfinite(sr) && sr > 0.0) ? sr : k_default_samplerate_hz;
         m_samplerate_hz.store(valid_sr, std::memory_order_release);
-        m_active_delay = create_delay(k_default_maxdelay_ms, valid_sr);
+        m_active_delay = create_delay(k_default_maxdelay_ms, valid_sr, 1.0);
         icst_max::post_startup_banner<icst_delay>(cout, "icst_delay~");
     }
 
@@ -74,6 +75,7 @@ class icst_delay : public object<icst_delay>, public vector_operator<>
     std::atomic<long>   m_vector_size     { 64 };
     std::atomic<double> m_delay_ms        { k_default_delay_ms };
     std::atomic<double> m_maxdelay_ms     { k_default_maxdelay_ms };
+    std::atomic<double> m_zlevel_val      { 1.0 };
     std::atomic<bool>   m_verbose_enabled { false };
 
     std::mutex                      m_swap_mutex;
@@ -87,8 +89,9 @@ class icst_delay : public object<icst_delay>, public vector_operator<>
 
     void schedule_delay_reinit(double maxdelay_ms)
     {
-        const double sr = m_samplerate_hz.load(std::memory_order_acquire);
-        auto next_delay = create_delay(maxdelay_ms, sr);
+        const double sr     = m_samplerate_hz.load(std::memory_order_acquire);
+        const double zlevel = m_zlevel_val.load(std::memory_order_acquire);
+        auto next_delay     = create_delay(maxdelay_ms, sr, zlevel);
         std::unique_ptr<icstdsp::Delay> to_delete;
         {
             std::lock_guard<std::mutex> lock(m_swap_mutex);
@@ -142,6 +145,29 @@ class icst_delay : public object<icst_delay>, public vector_operator<>
                 m_delay_ms.store(val, std::memory_order_release);
                 icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_delay~",
                     "delay = ", val, " ms");
+                return { val };
+            }
+        }
+    };
+
+    attribute<number, threadsafe::yes> m_zlevel {
+        this,
+        "zlevel",
+        1.0,
+        description { "Dry-thru gain during the 3-stage delay-time transition (0.0 = mute during refill wait, 1.0 = full dry signal; clamped to [0.0, 1.0])." },
+        range { 0.0, 1.0 },
+        setter {
+            MIN_FUNCTION {
+                (void)inlet;
+                double val = args.empty() ? 1.0 : static_cast<double>(args[0]);
+                if (!std::isfinite(val)) {
+                    val = 1.0;
+                }
+                val = std::clamp(val, 0.0, 1.0);
+                m_zlevel_val.store(val, std::memory_order_release);
+                schedule_delay_reinit(m_maxdelay_ms.load(std::memory_order_acquire));
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_delay~",
+                    "zlevel = ", val);
                 return { val };
             }
         }
@@ -222,6 +248,7 @@ class icst_delay : public object<icst_delay>, public vector_operator<>
             icst_max::post_status(cout, "icst_delay~",
                 "delay=", m_delay_ms.load(std::memory_order_acquire), " ms",
                 " | maxdelay=", m_maxdelay_ms.load(std::memory_order_acquire), " ms",
+                " | zlevel=", m_zlevel_val.load(std::memory_order_acquire),
                 " | sr=", m_samplerate_hz.load(std::memory_order_acquire), " Hz",
                 " | vs=", m_vector_size.load(std::memory_order_acquire));
             return {};
@@ -251,7 +278,10 @@ class icst_delay : public object<icst_delay>, public vector_operator<>
                 m_scratch_out.assign(required_scratch, 0.0f);
             }
 
-            auto fresh_delay = create_delay(m_maxdelay_ms.load(std::memory_order_acquire), sr);
+            auto fresh_delay = create_delay(
+                m_maxdelay_ms.load(std::memory_order_acquire),
+                sr,
+                m_zlevel_val.load(std::memory_order_acquire));
             std::unique_ptr<icstdsp::Delay> old_active;
             std::unique_ptr<icstdsp::Delay> old_pending;
             std::unique_ptr<icstdsp::Delay> old_retired;
