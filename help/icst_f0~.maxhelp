@@ -53,7 +53,7 @@
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [ 24.0, 92.0, 360.0, 20.0 ],
-					"text": "1. Input Source (Stock Clips, Sine Oscillator, or Resonant Noise)"
+					"text": "1. Input Source (Stock Clips, Pure Sine, Missing-Fundamental, or Resonant Noise)"
 				}
 			},
 			{
@@ -77,14 +77,14 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 144.0, 420.0, 24.0 ],
+					"patching_rect": [ 24.0, 144.0, 500.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "1. Stock Audio Clips", "2. Test Sine (cycle~)", "3. Filtered Noise (reson~)" ],
+							"parameter_enum": [ "1. Stock Clips", "2. Pure Sine", "3. Missing-Fund (2f+3f+4f)", "4. Resonant Noise" ],
 							"parameter_initial": [ 0.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Input Source",
-							"parameter_mmax": 2,
+							"parameter_mmax": 3,
 							"parameter_shortname": "Source",
 							"parameter_type": 2,
 							"parameter_unitstyle": 9
@@ -313,13 +313,114 @@
 			},
 			{
 				"box": {
-					"id": "obj-12",
+					"id": "obj-62",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [ "", "float" ],
+					"parameter_enable": 1,
+					"patching_rect": [ 350.0, 178.0, 56.0, 48.0 ],
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_initial": [ 220.0 ],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Missing-Fund f0 (Hz)",
+							"parameter_mmax": 400.0,
+							"parameter_mmin": 100.0,
+							"parameter_shortname": "MF f0",
+							"parameter_type": 0,
+							"parameter_unitstyle": 3
+						}
+					},
+					"varname": "mf_f0_dial"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-63",
 					"maxclass": "newobj",
-					"numinlets": 4,
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "float" ],
+					"patching_rect": [ 350.0, 232.0, 32.0, 22.0 ],
+					"text": "* 2."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-64",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "float" ],
+					"patching_rect": [ 388.0, 232.0, 32.0, 22.0 ],
+					"text": "* 3."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-65",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "float" ],
+					"patching_rect": [ 426.0, 232.0, 32.0, 22.0 ],
+					"text": "* 4."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-66",
+					"maxclass": "newobj",
+					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 24.0, 326.0, 361.0, 22.0 ],
-					"text": "selector~ 3 1"
+					"patching_rect": [ 350.0, 260.0, 62.0, 22.0 ],
+					"text": "cycle~ 440."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-67",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 388.0, 286.0, 62.0, 22.0 ],
+					"text": "cycle~ 660."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-68",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 426.0, 312.0, 62.0, 22.0 ],
+					"text": "cycle~ 880."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-69",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 350.0, 338.0, 42.0, 22.0 ],
+					"text": "*~ 0.2"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-12",
+					"maxclass": "newobj",
+					"numinlets": 5,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 24.0, 358.0, 361.0, 22.0 ],
+					"text": "selector~ 4 1"
 				}
 			},
 			{
@@ -373,12 +474,12 @@
 			{
 				"box": {
 					"id": "obj-51",
-					"linecount": 2,
+					"linecount": 3,
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 530.0, 172.0, 420.0, 33.0 ],
-					"text": "yin (default) & cs_biased favor the fundamental over subharmonics on pure tones;\nmcleod & cs maximize global autocorrelation (useful for complex harmonic timbres)."
+					"patching_rect": [ 530.0, 172.0, 430.0, 47.0 ],
+					"text": "Note: mcleod/cs jumping to subharmonics on pure sines reflects ICST's unbiased global-max search (not a general claim about MPM). yin (default) & cs_biased favor shorter lags. tonality is an uncalibrated per-method score."
 				}
 			},
 			{
@@ -593,8 +694,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 516.0, 515.0, 140.0, 20.0 ],
-					"text": "MIDI Note (holds > 0 Hz)"
+					"patching_rect": [ 516.0, 515.0, 250.0, 20.0 ],
+					"text": "MIDI Note (use gating + hysteresis live)"
 				}
 			},
 			{
@@ -909,7 +1010,67 @@
 			},
 			{
 				"patchline": {
+					"destination": [ "obj-63", 0 ],
+					"source": [ "obj-62", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-64", 0 ],
+					"source": [ "obj-62", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-65", 0 ],
+					"source": [ "obj-62", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-66", 0 ],
+					"source": [ "obj-63", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-67", 0 ],
+					"source": [ "obj-64", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-68", 0 ],
+					"source": [ "obj-65", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-69", 0 ],
+					"source": [ "obj-66", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-69", 0 ],
+					"source": [ "obj-67", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-69", 0 ],
+					"source": [ "obj-68", 0 ]
+				}
+			},
+			{
+				"patchline": {
 					"destination": [ "obj-12", 3 ],
+					"source": [ "obj-69", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-12", 4 ],
 					"source": [ "obj-50", 0 ]
 				}
 			},
