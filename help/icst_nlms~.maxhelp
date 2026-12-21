@@ -9,7 +9,7 @@
 			"modernui": 1
 		},
 		"classnamespace": "box",
-		"rect": [ 50.0, 40.0, 1060.0, 800.0 ],
+		"rect": [ 50.0, 40.0, 1080.0, 820.0 ],
 		"bglocked": 0,
 		"openinpresentation": 0,
 		"default_fontsize": 12.0,
@@ -41,7 +41,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 24.0, 48.0, 1010.0, 33.0 ],
+					"patching_rect": [ 24.0, 48.0, 1030.0, 33.0 ],
 					"text": "Real-time Normalized Least Mean Squares (NLMS) adaptive FIR filter (icstdsp::AudioAnalysis::nlms) for system identification, interference cancellation, and Adaptive Line Enhancement (ALE).\nOptional arg: order (taps, default 64, [2..1024]). Inlet 1: reference x[n]; Inlet 2: desired d[n]. Outlet 1: error e[n] = d[n] - y_hat[n]; Outlet 2: estimate y_hat[n]; Outlet 3: taps list on dump."
 				}
 			},
@@ -77,10 +77,10 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 144.0, 620.0, 24.0 ],
+					"patching_rect": [ 24.0, 144.0, 560.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "1. FIR System ID (learn 3-tap IR)", "2. Interference Cancellation (voice + hum/noise)", "3. Adaptive Line Enhancer (sine + noise)" ],
+							"parameter_enum": [ "1. FIR System ID (3-tap IR)", "2. Interference Cancellation (Signal + Hum/Noise)", "3. Adaptive Line Enhancer (ALE)" ],
 							"parameter_initial": [ 0.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "NLMS Demo",
@@ -91,6 +91,17 @@
 						}
 					},
 					"varname": "nlms_demo_tab"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-66",
+					"linecount": 3,
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 600.0, 122.0, 460.0, 47.0 ],
+					"text": "What to listen for:\n• Demo 1 (FIR ID): Error drops to silence; watch the 3 learned taps in multislider (click clear to re-learn).\n• Demo 2 (Cancellation): Error = clean signal; Estimate = cancelled hum/noise only.\n• Demo 3 (ALE): Estimate = extracted sine (try lower mu ~0.02); Error = remaining noise."
 				}
 			},
 			{
@@ -133,7 +144,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 24.0, 260.0, 42.0, 22.0 ],
+					"patching_rect": [ 24.0, 260.0, 44.0, 22.0 ],
 					"text": "*~ 0.35"
 				}
 			},
@@ -221,8 +232,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 330.0, 206.0, 310.0, 20.0 ],
-					"text": "Demo 2: Reference Interference Cancellation"
+					"patching_rect": [ 320.0, 206.0, 360.0, 20.0 ],
+					"text": "Demo 2: Interference Cancellation (Signal + Hum/Noise)"
 				}
 			},
 			{
@@ -264,7 +275,7 @@
 					"originaltempo": 120.0,
 					"outlettype": [ "signal", "signal", "signal", "", "dictionary" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 330.0, 232.0, 170.0, 62.0 ],
+					"patching_rect": [ 320.0, 232.0, 165.0, 62.0 ],
 					"pitchcorrection": 0,
 					"quality": "basic",
 					"timestretch": [ 0 ]
@@ -277,8 +288,8 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 512.0, 232.0, 68.0, 22.0 ],
-					"text": "cycle~ 180."
+					"patching_rect": [ 498.0, 232.0, 68.0, 22.0 ],
+					"text": "cycle~ 120."
 				}
 			},
 			{
@@ -288,8 +299,8 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 512.0, 260.0, 44.0, 22.0 ],
-					"text": "*~ 0.25"
+					"patching_rect": [ 498.0, 260.0, 44.0, 22.0 ],
+					"text": "*~ 0.18"
 				}
 			},
 			{
@@ -299,7 +310,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 588.0, 232.0, 46.0, 22.0 ],
+					"patching_rect": [ 574.0, 232.0, 46.0, 22.0 ],
 					"text": "noise~"
 				}
 			},
@@ -307,11 +318,11 @@
 				"box": {
 					"id": "obj-22",
 					"maxclass": "newobj",
-					"numinlets": 4,
+					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 588.0, 260.0, 118.0, 22.0 ],
-					"text": "reson~ 0.6 700. 12."
+					"patching_rect": [ 574.0, 260.0, 44.0, 22.0 ],
+					"text": "*~ 0.25"
 				}
 			},
 			{
@@ -321,8 +332,19 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 512.0, 290.0, 32.0, 22.0 ],
+					"patching_rect": [ 498.0, 290.0, 32.0, 22.0 ],
 					"text": "+~"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-67",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 498.0, 320.0, 44.0, 22.0 ],
+					"text": "*~ 0.25"
 				}
 			},
 			{
@@ -332,8 +354,8 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 512.0, 320.0, 74.0, 22.0 ],
-					"text": "delay~ 64 4"
+					"patching_rect": [ 550.0, 320.0, 74.0, 22.0 ],
+					"text": "delay~ 64 3"
 				}
 			},
 			{
@@ -343,8 +365,52 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 512.0, 348.0, 42.0, 22.0 ],
-					"text": "*~ 0.8"
+					"patching_rect": [ 550.0, 348.0, 42.0, 22.0 ],
+					"text": "*~ 0.6"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-68",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 630.0, 320.0, 74.0, 22.0 ],
+					"text": "delay~ 64 9"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-69",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 630.0, 348.0, 50.0, 22.0 ],
+					"text": "*~ -0.35"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-70",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 498.0, 356.0, 32.0, 22.0 ],
+					"text": "+~"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-71",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 498.0, 382.0, 32.0, 22.0 ],
+					"text": "+~"
 				}
 			},
 			{
@@ -354,7 +420,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 330.0, 356.0, 32.0, 22.0 ],
+					"patching_rect": [ 320.0, 382.0, 32.0, 22.0 ],
 					"text": "+~"
 				}
 			},
@@ -365,8 +431,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 330.0, 300.0, 175.0, 33.0 ],
-					"text": "Ref must be correlated with\nthe noise, not the voice."
+					"patching_rect": [ 320.0, 300.0, 172.0, 33.0 ],
+					"text": "Ref = raw hum+noise only\n(zero signal bleed!)."
 				}
 			},
 			{
@@ -464,7 +530,7 @@
 					"numinlets": 4,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 24.0, 410.0, 180.0, 22.0 ],
+					"patching_rect": [ 24.0, 424.0, 180.0, 22.0 ],
 					"text": "selector~ 3 1"
 				}
 			},
@@ -475,7 +541,7 @@
 					"numinlets": 4,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 220.0, 410.0, 180.0, 22.0 ],
+					"patching_rect": [ 220.0, 424.0, 180.0, 22.0 ],
 					"text": "selector~ 3 1"
 				}
 			},
@@ -486,7 +552,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 430.0, 408.0, 320.0, 20.0 ],
+					"patching_rect": [ 430.0, 420.0, 320.0, 20.0 ],
 					"text": "2. Adaptation Controls & Learned FIR Weights"
 				}
 			},
@@ -498,10 +564,10 @@
 					"numoutlets": 2,
 					"outlettype": [ "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 430.0, 434.0, 56.0, 48.0 ],
+					"patching_rect": [ 430.0, 444.0, 56.0, 48.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_initial": [ 0.15 ],
+							"parameter_initial": [ 0.04 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Step Size (mu)",
 							"parameter_mmax": 1.0,
@@ -516,12 +582,34 @@
 			},
 			{
 				"box": {
+					"id": "obj-72",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 492.0, 446.0, 36.0, 22.0 ],
+					"text": "0.02"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-73",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 492.0, 472.0, 36.0, 22.0 ],
+					"text": "0.25"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-40",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 430.0, 488.0, 72.0, 22.0 ],
+					"patching_rect": [ 430.0, 498.0, 72.0, 22.0 ],
 					"text": "prepend mu"
 				}
 			},
@@ -533,7 +621,7 @@
 					"numoutlets": 1,
 					"outlettype": [ "int" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 514.0, 438.0, 24.0, 24.0 ]
+					"patching_rect": [ 540.0, 448.0, 24.0, 24.0 ]
 				}
 			},
 			{
@@ -542,7 +630,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 540.0, 440.0, 56.0, 20.0 ],
+					"patching_rect": [ 566.0, 450.0, 56.0, 20.0 ],
 					"text": "@freeze"
 				}
 			},
@@ -553,7 +641,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 514.0, 466.0, 88.0, 22.0 ],
+					"patching_rect": [ 540.0, 476.0, 88.0, 22.0 ],
 					"text": "prepend freeze"
 				}
 			},
@@ -564,7 +652,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 610.0, 438.0, 36.0, 22.0 ],
+					"patching_rect": [ 636.0, 448.0, 36.0, 22.0 ],
 					"text": "clear"
 				}
 			},
@@ -575,7 +663,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 654.0, 438.0, 40.0, 22.0 ],
+					"patching_rect": [ 680.0, 448.0, 40.0, 22.0 ],
 					"text": "dump"
 				}
 			},
@@ -586,7 +674,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 706.0, 412.0, 70.0, 22.0 ],
+					"patching_rect": [ 730.0, 422.0, 70.0, 22.0 ],
 					"text": "loadmess 1"
 				}
 			},
@@ -598,7 +686,7 @@
 					"numoutlets": 1,
 					"outlettype": [ "int" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 706.0, 438.0, 24.0, 24.0 ]
+					"patching_rect": [ 730.0, 448.0, 24.0, 24.0 ]
 				}
 			},
 			{
@@ -608,7 +696,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "bang" ],
-					"patching_rect": [ 706.0, 466.0, 64.0, 22.0 ],
+					"patching_rect": [ 730.0, 476.0, 64.0, 22.0 ],
 					"text": "metro 100"
 				}
 			},
@@ -618,7 +706,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 734.0, 440.0, 96.0, 20.0 ],
+					"patching_rect": [ 758.0, 450.0, 96.0, 20.0 ],
 					"text": "Auto-dump IR"
 				}
 			},
@@ -630,7 +718,7 @@
 					"numoutlets": 1,
 					"outlettype": [ "int" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 840.0, 438.0, 24.0, 24.0 ]
+					"patching_rect": [ 860.0, 448.0, 24.0, 24.0 ]
 				}
 			},
 			{
@@ -639,7 +727,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 866.0, 440.0, 62.0, 20.0 ],
+					"patching_rect": [ 886.0, 450.0, 62.0, 20.0 ],
 					"text": "@verbose"
 				}
 			},
@@ -650,7 +738,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 840.0, 466.0, 96.0, 22.0 ],
+					"patching_rect": [ 860.0, 476.0, 96.0, 22.0 ],
 					"text": "prepend verbose"
 				}
 			},
@@ -661,7 +749,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 946.0, 438.0, 44.0, 22.0 ],
+					"patching_rect": [ 966.0, 448.0, 44.0, 22.0 ],
 					"text": "status"
 				}
 			},
@@ -676,7 +764,7 @@
 					"numinlets": 2,
 					"numoutlets": 3,
 					"outlettype": [ "signal", "signal", "" ],
-					"patching_rect": [ 24.0, 524.0, 215.0, 23.0 ],
+					"patching_rect": [ 24.0, 536.0, 215.0, 23.0 ],
 					"text": "icst_nlms~ 64"
 				}
 			},
@@ -687,7 +775,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "float" ],
-					"patching_rect": [ 24.0, 560.0, 130.0, 18.0 ]
+					"patching_rect": [ 24.0, 572.0, 130.0, 18.0 ]
 				}
 			},
 			{
@@ -696,7 +784,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 160.0, 559.0, 200.0, 20.0 ],
+					"patching_rect": [ 160.0, 571.0, 200.0, 20.0 ],
 					"text": "Error level (drops as NLMS learns)"
 				}
 			},
@@ -709,7 +797,7 @@
 					"numoutlets": 2,
 					"outlettype": [ "", "" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 430.0, 518.0, 560.0, 115.0 ],
+					"patching_rect": [ 430.0, 530.0, 560.0, 115.0 ],
 					"setminmax": [ -1.0, 1.0 ],
 					"setstyle": 1,
 					"size": 64
@@ -721,8 +809,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 430.0, 637.0, 560.0, 20.0 ],
-					"text": "Learned FIR taps h[0..63] (in Demo 1, spikes appear at delays 0 (+0.3), 5 (+0.7), and 12 (-0.45))."
+					"patching_rect": [ 430.0, 649.0, 560.0, 20.0 ],
+					"text": "Learned FIR taps h[0..63] (Demo 1: 0 (+0.3), 5 (+0.7), 12 (-0.45); Demo 2: 0 (+0.25), 3 (+0.6), 9 (-0.35))."
 				}
 			},
 			{
@@ -732,7 +820,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 430.0, 668.0, 420.0, 20.0 ],
+					"patching_rect": [ 430.0, 680.0, 420.0, 20.0 ],
 					"text": "3. Monitor Selector (Error vs. Estimate vs. Desired Input)"
 				}
 			},
@@ -743,7 +831,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 430.0, 692.0, 70.0, 22.0 ],
+					"patching_rect": [ 430.0, 704.0, 70.0, 22.0 ],
 					"text": "loadmess 0"
 				}
 			},
@@ -757,10 +845,10 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 430.0, 720.0, 490.0, 24.0 ],
+					"patching_rect": [ 430.0, 732.0, 490.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "1. Error / Residual (Out 1)", "2. Estimate / Filtered Ref (Out 2)", "3. Desired Input (Uncancelled)" ],
+							"parameter_enum": [ "1. Error (d - est)", "2. Estimate (filtered ref)", "3. Desired Input (raw d)" ],
 							"parameter_initial": [ 0.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Monitor",
@@ -780,7 +868,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "int" ],
-					"patching_rect": [ 430.0, 750.0, 29.5, 22.0 ],
+					"patching_rect": [ 430.0, 762.0, 29.5, 22.0 ],
 					"text": "+ 1"
 				}
 			},
@@ -791,7 +879,7 @@
 					"numinlets": 4,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 24.0, 672.0, 280.0, 22.0 ],
+					"patching_rect": [ 24.0, 684.0, 280.0, 22.0 ],
 					"text": "selector~ 3 1"
 				}
 			},
@@ -805,7 +893,7 @@
 					"orientation": 1,
 					"outlettype": [ "signal", "signal", "", "float", "list" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 726.0, 150.0, 47.0 ],
+					"patching_rect": [ 24.0, 740.0, 150.0, 47.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
 							"parameter_initial": [ -12.0 ],
@@ -827,7 +915,7 @@
 					"maxclass": "ezdac~",
 					"numinlets": 2,
 					"numoutlets": 0,
-					"patching_rect": [ 200.0, 726.0, 45.0, 45.0 ]
+					"patching_rect": [ 200.0, 740.0, 45.0, 45.0 ]
 				}
 			}
 		],
@@ -960,7 +1048,19 @@
 			},
 			{
 				"patchline": {
+					"destination": [ "obj-67", 0 ],
+					"source": [ "obj-23", 0 ]
+				}
+			},
+			{
+				"patchline": {
 					"destination": [ "obj-24", 0 ],
+					"source": [ "obj-23", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-68", 0 ],
 					"source": [ "obj-23", 0 ]
 				}
 			},
@@ -972,6 +1072,36 @@
 			},
 			{
 				"patchline": {
+					"destination": [ "obj-69", 0 ],
+					"source": [ "obj-68", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-70", 0 ],
+					"source": [ "obj-67", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-70", 1 ],
+					"source": [ "obj-25", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-71", 0 ],
+					"source": [ "obj-70", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-71", 1 ],
+					"source": [ "obj-69", 0 ]
+				}
+			},
+			{
+				"patchline": {
 					"destination": [ "obj-26", 0 ],
 					"source": [ "obj-18", 0 ]
 				}
@@ -979,7 +1109,7 @@
 			{
 				"patchline": {
 					"destination": [ "obj-26", 1 ],
-					"source": [ "obj-25", 0 ]
+					"source": [ "obj-71", 0 ]
 				}
 			},
 			{
@@ -1046,6 +1176,18 @@
 				"patchline": {
 					"destination": [ "obj-63", 3 ],
 					"source": [ "obj-37", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-39", 0 ],
+					"source": [ "obj-72", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-39", 0 ],
+					"source": [ "obj-73", 0 ]
 				}
 			},
 			{
