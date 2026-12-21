@@ -1,5 +1,8 @@
 # icst-dsplib-max
 
+[![CI](https://github.com/ZHdK-ICST/icst-dsplib-max/actions/workflows/ci.yml/badge.svg)](https://github.com/ZHdK-ICST/icst-dsplib-max/actions/workflows/ci.yml)
+[![Release](https://github.com/ZHdK-ICST/icst-dsplib-max/actions/workflows/release.yml/badge.svg)](https://github.com/ZHdK-ICST/icst-dsplib-max/releases)
+
 Max 8/9 externals (`v0.2.0`) wrapping [ZHdK-ICST/icst-dsplib](https://github.com/ZHdK-ICST/icst-dsplib) (`v1.3.2`) via Cycling '74's [`min-api`](https://github.com/Cycling74/min-api) and CMake.
 
 ## Externals
