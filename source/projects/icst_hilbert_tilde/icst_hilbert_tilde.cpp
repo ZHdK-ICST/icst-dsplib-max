@@ -24,14 +24,14 @@ constexpr size_t k_min_scratch_frames    = 4096;
 class icst_hilbert : public object<icst_hilbert>, public vector_operator<>
 {
   public:
-    MIN_DESCRIPTION { "Wideband 90-degree phase-splitting Hilbert transformer (< 0.017 deg quadrature error down to ~0.00015 fs, ~76 dB image rejection) for SSB frequency shifting, zero-ripple envelope detection, continuous phase rotation, and mono-compatible stereo widening." };
+    MIN_DESCRIPTION { "Wideband 90-degree phase-splitting Hilbert transformer (< 0.017 deg quadrature error down to ~0.00015 fs, ~76 dB image rejection). Outlet 2 (Q) leads Outlet 1 (I) by +90 deg to match native Max hilbert~ (upper sideband = I*cos + Q*sin)." };
     MIN_TAGS        { "audio, filter, phase, hilbert, dsp, icst" };
     MIN_AUTHOR      { "ICST, Zurich University of the Arts" };
     MIN_RELATED     { "hilbert~, freqshift~" };
 
     inlet<>  m_in_sig { this, "(signal) audio input" };
-    outlet<> m_out_i  { this, "(signal) in-phase (I / cos) output", "signal" };
-    outlet<> m_out_q  { this, "(signal) quadrature (Q / sin, -90 deg) output", "signal" };
+    outlet<> m_out_i  { this, "(signal) real / in-phase (I) output", "signal" };
+    outlet<> m_out_q  { this, "(signal) imaginary / quadrature (Q, +90 deg lead, matches Max hilbert~)", "signal" };
 
     icst_hilbert()
         : m_scratch_in(k_min_scratch_frames, 0.0f)
@@ -166,12 +166,13 @@ class icst_hilbert : public object<icst_hilbert>, public vector_operator<>
                 m_scratch_in[i] = static_cast<float>(in_sig[offset + i]);
             }
 
-            // Hilbert::Update(in, out1, out2, samples): out2 leads out1 by 90 degrees.
-            // Map out2 -> I (outlet 0), out1 -> Q (outlet 1) to match native Max hilbert~.
+            // Hilbert::Update(in, out1, out2, samples): out2 leads out1 by +90 degrees.
+            // Map out1 -> I (outlet 0) and out2 -> Q (outlet 1) so Q leads I by +90 deg,
+            // matching native Max hilbert~ (for I = cos(wt), Q = -sin(wt), USB = I*cos + Q*sin).
             m_hilbert.Update(
                 m_scratch_in.data(),
-                m_scratch_im.data(),
                 m_scratch_re.data(),
+                m_scratch_im.data(),
                 static_cast<int>(chunk_n));
 
             for (size_t i = 0; i < chunk_n; ++i) {

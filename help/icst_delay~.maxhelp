@@ -271,12 +271,12 @@
 			{
 				"box": {
 					"id": "obj-17",
-					"linecount": 3,
+					"linecount": 4,
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 624.0, 188.0, 250.0, 47.0 ],
-					"text": "Stage 2 dry-thru gain during refill wait:\n0.0 = mute gap, 1.0 = full dry signal.\n(Triggers buffer reset when changed.)"
+					"patching_rect": [ 624.0, 180.0, 280.0, 60.0 ],
+					"text": "Live-performance zlevel (best heard at 100% wet):\n1.0 = stays cleanly on dry audio while moving delay,\n  fading into the new delay only once you stop.\n0.0 = soft-mutes/ducks wet path during transitions."
 				}
 			},
 			{
@@ -340,8 +340,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 380.0, 286.0, 420.0, 20.0 ],
-					"text": "3. 3-Way Comparison on Identical Jumps (percussive & sustained clips)"
+					"patching_rect": [ 360.0, 286.0, 440.0, 20.0 ],
+					"text": "3. 2-Way Comparison: icst_delay~ vs. native delay~ (try at 100% wet)"
 				}
 			},
 			{
@@ -361,23 +361,12 @@
 			},
 			{
 				"box": {
-					"id": "obj-25",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 380.0, 356.0, 110.0, 22.0 ],
-					"text": "icst_vdelay~ 1000"
-				}
-			},
-			{
-				"box": {
 					"id": "obj-26",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [ "signal", "float" ],
-					"patching_rect": [ 530.0, 322.0, 74.0, 22.0 ],
+					"patching_rect": [ 410.0, 322.0, 74.0, 22.0 ],
 					"text": "mstosamps~"
 				}
 			},
@@ -388,7 +377,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 520.0, 356.0, 90.0, 22.0 ],
+					"patching_rect": [ 400.0, 356.0, 90.0, 22.0 ],
 					"text": "delay~ 96000"
 				}
 			},
@@ -413,14 +402,14 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 180.0, 432.0, 560.0, 24.0 ],
+					"patching_rect": [ 180.0, 432.0, 400.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "1. icst_delay~ (3-stage switch)", "2. icst_vdelay~ (Doppler glide)", "3. native delay~ (hard jump)" ],
+							"parameter_enum": [ "1. icst_delay~ (3-stage switch)", "2. native delay~ (hard jump)" ],
 							"parameter_initial": [ 0.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Comparison Mode",
-							"parameter_mmax": 2,
+							"parameter_mmax": 1,
 							"parameter_shortname": "Compare",
 							"parameter_type": 2,
 							"parameter_unitstyle": 9
@@ -444,11 +433,11 @@
 				"box": {
 					"id": "obj-31",
 					"maxclass": "newobj",
-					"numinlets": 4,
+					"numinlets": 3,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 180.0, 496.0, 360.0, 22.0 ],
-					"text": "selector~ 3 1"
+					"patching_rect": [ 180.0, 496.0, 240.0, 22.0 ],
+					"text": "selector~ 2 1"
 				}
 			},
 			{
@@ -619,12 +608,6 @@
 			},
 			{
 				"patchline": {
-					"destination": [ "obj-25", 0 ],
-					"source": [ "obj-4", 0 ]
-				}
-			},
-			{
-				"patchline": {
 					"destination": [ "obj-27", 0 ],
 					"source": [ "obj-4", 0 ]
 				}
@@ -668,12 +651,6 @@
 			{
 				"patchline": {
 					"destination": [ "obj-24", 1 ],
-					"source": [ "obj-12", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-25", 1 ],
 					"source": [ "obj-12", 0 ]
 				}
 			},
@@ -758,12 +735,6 @@
 			{
 				"patchline": {
 					"destination": [ "obj-31", 2 ],
-					"source": [ "obj-25", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-31", 3 ],
 					"source": [ "obj-27", 0 ]
 				}
 			},

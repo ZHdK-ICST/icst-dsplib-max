@@ -116,28 +116,35 @@ SCENARIO("icst_hilbert~ wideband 90-degree phase splitting and SSB rejection")
                     double min_env = 10.0;
                     double max_env = 0.0;
                     double iq_dot  = 0.0;
+                    double lead_metric = 0.0;
                     for (size_t i = settle; i < total; ++i) {
                         const double env = std::hypot(out_i[i], out_q[i]);
                         min_env          = std::min(min_env, env);
                         max_env          = std::max(max_env, env);
                         iq_dot += out_i[i] * out_q[i];
+                        if (i > settle && i + 1 < total) {
+                            // For I = cos(wt + phi) and Q = -sin(wt + phi) (+90 deg lead, matching Max hilbert~),
+                            // dI/dt = -w*sin(wt + phi) = +w*Q, so Q[i] * (I[i+1] - I[i-1]) > 0.
+                            lead_metric += out_q[i] * (out_i[i + 1] - out_i[i - 1]);
+                        }
                     }
                     iq_dot /= static_cast<double>(measure);
 
                     REQUIRE(min_env == Approx(1.0).margin(0.01));
                     REQUIRE(max_env == Approx(1.0).margin(0.01));
                     REQUIRE(std::abs(iq_dot) < 1e-2);
+                    REQUIRE(lead_metric > 0.0);
                 }
             }
         }
 
-        WHEN("performing SSB upper-sideband shift of a 30 Hz sine by +30 Hz (target 60 Hz, image 0 Hz)")
+        WHEN("performing SSB upper-sideband shift of a 30 Hz sine by +10 Hz (target 40 Hz, image 20 Hz)")
         {
             constexpr double sr      = 48000.0;
             constexpr double f_in    = 30.0;
-            constexpr double f_shift = 30.0;
+            constexpr double f_shift = 10.0;
             constexpr size_t settle  = 32768;
-            constexpr size_t measure = 16384;
+            constexpr size_t measure = 48000; // exact 1.0 s -> integer cycles for 20 Hz & 40 Hz
             constexpr size_t total   = settle + measure;
 
             std::vector<double> sig(total, 0.0);
@@ -149,16 +156,17 @@ SCENARIO("icst_hilbert~ wideband 90-degree phase splitting and SSB rejection")
             std::vector<double> ssb(total, 0.0);
             for (size_t i = 0; i < total; ++i) {
                 const double ph = k_two_pi * f_shift * static_cast<double>(i) / sr;
-                ssb[i]          = out_i[i] * std::cos(ph) - out_q[i] * std::sin(ph);
+                // Native Max hilbert~ convention: USB = I*cos + Q*sin
+                ssb[i]          = out_i[i] * std::cos(ph) + out_q[i] * std::sin(ph);
             }
 
-            const double mag_wanted = dft_tone_magnitude(ssb, settle, measure, 60.0, sr);
-            const double mag_image  = dft_tone_magnitude(ssb, settle, measure, 0.0, sr);
+            const double mag_wanted = dft_tone_magnitude(ssb, settle, measure, 40.0, sr);
+            const double mag_image  = dft_tone_magnitude(ssb, settle, measure, 20.0, sr);
             const double rej_db     = 20.0 * std::log10(mag_wanted / std::max(mag_image, 1e-12));
 
-            std::cout << "[icst_hilbert~ test] 30 Hz + 30 Hz SSB image rejection: " << rej_db << " dB" << std::endl;
+            std::cout << "[icst_hilbert~ test] 30 Hz + 10 Hz SSB image rejection (40 Hz vs 20 Hz): " << rej_db << " dB" << std::endl;
 
-            THEN("the 60 Hz upper sideband dominates and residual image is suppressed by > 70 dB")
+            THEN("the 40 Hz upper sideband dominates and residual 20 Hz image is suppressed by > 70 dB")
             {
                 REQUIRE(all_finite(ssb));
                 REQUIRE(mag_wanted > 0.9);
