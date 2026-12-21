@@ -30,14 +30,14 @@ namespace icst_max {
 template <typename ObjectT>
 inline void post_startup_banner(c74::min::logger& log_out, const char* external_name)
 {
+    (void)external_name;
     if (c74::min::dummy()) {
         return;
     }
     static std::once_flag s_banner_once;
     std::call_once(s_banner_once, [&]() {
         std::ostringstream oss;
-        oss << external_name
-            << " - ICST DSP Library Max Package v" << ICST_MAX_PKG_VERSION
+        oss << "ICST DSP Library Max Package v" << ICST_MAX_PKG_VERSION
             << " (icst-dsplib v" << ICST_DSPLIB_VERSION
             << ") | " << ICST_MAX_REPO_URL;
         log_out << oss.str() << c74::min::endl;

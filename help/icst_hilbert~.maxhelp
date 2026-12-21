@@ -9,7 +9,7 @@
 			"modernui": 1
 		},
 		"classnamespace": "box",
-		"rect": [ 60.0, 40.0, 1120.0, 840.0 ],
+		"rect": [ 80.0, 50.0, 900.0, 740.0 ],
 		"bglocked": 0,
 		"openinpresentation": 0,
 		"default_fontsize": 12.0,
@@ -41,7 +41,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 24.0, 48.0, 1040.0, 33.0 ],
+					"patching_rect": [ 24.0, 48.0, 850.0, 33.0 ],
 					"text": "Wideband 90-degree phase-splitting Hilbert transformer (ICST DSP Library, icstdsp::Hilbert): < 0.017 deg quadrature error down to ~0.00015 fs (~76 dB image rejection).\nOutlets: 1 = Real / In-phase (I), 2 = Imaginary / Quadrature (Q, +90 deg lead), matching native Max hilbert~ (USB = I*cos + Q*sin). Also try comparing with freqshift~."
 				}
 			},
@@ -52,8 +52,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 24.0, 92.0, 360.0, 20.0 ],
-					"text": "1. Shared Audio Source (Clips, 30 Hz Sine, or 110 Hz Saw)"
+					"patching_rect": [ 24.0, 92.0, 340.0, 20.0 ],
+					"text": "1. Shared Audio Source (defaults to Stock Clips)"
 				}
 			},
 			{
@@ -64,7 +64,7 @@
 					"numoutlets": 1,
 					"outlettype": [ "" ],
 					"patching_rect": [ 24.0, 116.0, 70.0, 22.0 ],
-					"text": "loadmess 1"
+					"text": "loadmess 0"
 				}
 			},
 			{
@@ -77,14 +77,14 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 144.0, 380.0, 24.0 ],
+					"patching_rect": [ 24.0, 144.0, 340.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "1. Stock Clips", "2. Sine (30 Hz)", "3. Sawtooth (110 Hz)" ],
-							"parameter_initial": [ 1.0 ],
+							"parameter_enum": [ "1. Stock Clips (playlist~)", "2. Test Sine (220 Hz)" ],
+							"parameter_initial": [ 0.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Input Source",
-							"parameter_mmax": 2,
+							"parameter_mmax": 1,
 							"parameter_shortname": "Source",
 							"parameter_type": 2,
 							"parameter_unitstyle": 9
@@ -163,7 +163,7 @@
 					"originaltempo": 120.0,
 					"outlettype": [ "signal", "signal", "signal", "", "dictionary" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 68.0, 178.0, 190.0, 118.0 ],
+					"patching_rect": [ 68.0, 178.0, 185.0, 118.0 ],
 					"pitchcorrection": 0,
 					"quality": "basic",
 					"timestretch": [ 0 ]
@@ -177,14 +177,14 @@
 					"numoutlets": 2,
 					"outlettype": [ "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 268.0, 178.0, 56.0, 48.0 ],
+					"patching_rect": [ 264.0, 178.0, 56.0, 48.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_initial": [ 30.0 ],
+							"parameter_initial": [ 220.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Test Sine (Hz)",
-							"parameter_mmax": 200.0,
-							"parameter_mmin": 15.0,
+							"parameter_mmax": 1000.0,
+							"parameter_mmin": 20.0,
 							"parameter_shortname": "Sine Hz",
 							"parameter_type": 0,
 							"parameter_unitstyle": 3
@@ -195,17 +195,50 @@
 			},
 			{
 				"box": {
+					"id": "obj-44",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 328.0, 180.0, 38.0, 22.0 ],
+					"text": "220."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-45",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 328.0, 206.0, 34.0, 22.0 ],
+					"text": "25."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-46",
+					"linecount": 2,
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 328.0, 230.0, 82.0, 33.0 ],
+					"text": "25 Hz spec\n(low gain!)"
+				}
+			},
+			{
+				"box": {
 					"format": 6,
 					"id": "obj-9",
 					"maxclass": "flonum",
-					"maximum": 200.0,
-					"minimum": 15.0,
+					"maximum": 1000.0,
+					"minimum": 20.0,
 					"numdecimalplaces": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [ "", "bang" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 268.0, 232.0, 56.0, 22.0 ]
+					"patching_rect": [ 264.0, 232.0, 56.0, 22.0 ]
 				}
 			},
 			{
@@ -215,8 +248,8 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 268.0, 260.0, 62.0, 22.0 ],
-					"text": "cycle~ 30."
+					"patching_rect": [ 264.0, 260.0, 68.0, 22.0 ],
+					"text": "cycle~ 220."
 				}
 			},
 			{
@@ -226,41 +259,19 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 268.0, 288.0, 42.0, 22.0 ],
+					"patching_rect": [ 264.0, 288.0, 42.0, 22.0 ],
 					"text": "*~ 0.5"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-61",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 336.0, 260.0, 62.0, 22.0 ],
-					"text": "saw~ 110."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-62",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 336.0, 288.0, 42.0, 22.0 ],
-					"text": "*~ 0.4"
 				}
 			},
 			{
 				"box": {
 					"id": "obj-12",
 					"maxclass": "newobj",
-					"numinlets": 4,
+					"numinlets": 3,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 24.0, 326.0, 331.0, 22.0 ],
-					"text": "selector~ 3 1"
+					"patching_rect": [ 24.0, 326.0, 259.0, 22.0 ],
+					"text": "selector~ 2 1"
 				}
 			},
 			{
@@ -350,8 +361,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 420.0, 92.0, 360.0, 20.0 ],
-					"text": "2A. Demo A: SSB Shifter (30+10 Hz -> 40 Hz, image @ 20 Hz)"
+					"patching_rect": [ 420.0, 92.0, 400.0, 20.0 ],
+					"text": "2. Demo A: SSB Frequency Shifter (A/B vs. native hilbert~)"
 				}
 			},
 			{
@@ -376,6 +387,28 @@
 						}
 					},
 					"varname": "shift_hz_dial"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-47",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 488.0, 122.0, 34.0, 22.0 ],
+					"text": "10."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-48",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 488.0, 148.0, 34.0, 22.0 ],
+					"text": "50."
 				}
 			},
 			{
@@ -444,7 +477,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 540.0, 120.0, 70.0, 22.0 ],
+					"patching_rect": [ 550.0, 120.0, 70.0, 22.0 ],
 					"text": "loadmess 0"
 				}
 			},
@@ -458,7 +491,7 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 540.0, 148.0, 190.0, 24.0 ],
+					"patching_rect": [ 550.0, 148.0, 190.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
 							"parameter_enum": [ "Upper (+)", "Lower (-)" ],
@@ -481,7 +514,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "float" ],
-					"patching_rect": [ 540.0, 178.0, 36.0, 22.0 ],
+					"patching_rect": [ 550.0, 178.0, 36.0, 22.0 ],
 					"text": "* -2."
 				}
 			},
@@ -492,7 +525,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "float" ],
-					"patching_rect": [ 540.0, 206.0, 32.0, 22.0 ],
+					"patching_rect": [ 550.0, 206.0, 32.0, 22.0 ],
 					"text": "+ 1."
 				}
 			},
@@ -580,7 +613,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 540.0, 240.0, 70.0, 22.0 ],
+					"patching_rect": [ 550.0, 240.0, 70.0, 22.0 ],
 					"text": "loadmess 0"
 				}
 			},
@@ -594,7 +627,7 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 540.0, 268.0, 260.0, 24.0 ],
+					"patching_rect": [ 550.0, 268.0, 280.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
 							"parameter_enum": [ "icst_hilbert~ (~76 dB)", "native hilbert~ (~45 dB)" ],
@@ -617,7 +650,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "int" ],
-					"patching_rect": [ 540.0, 298.0, 29.5, 22.0 ],
+					"patching_rect": [ 550.0, 298.0, 29.5, 22.0 ],
 					"text": "+ 1"
 				}
 			},
@@ -634,265 +667,31 @@
 			},
 			{
 				"box": {
+					"bgcolor": [ 0.09, 0.1, 0.12, 1.0 ],
+					"fgcolor": [ 0.35, 0.78, 1.0, 1.0 ],
 					"id": "obj-42",
 					"logamp": 1,
 					"logfreq": 1,
+					"markercolor": [ 0.35, 0.38, 0.42, 1.0 ],
 					"maxclass": "spectroscope~",
+					"monochrome": 0,
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 420.0, 372.0, 350.0, 130.0 ],
-					"range": [ -100.0, 0.0 ]
+					"patching_rect": [ 420.0, 372.0, 440.0, 150.0 ],
+					"range": [ -100.0, 0.0 ],
+					"sono": 0
 				}
 			},
 			{
 				"box": {
 					"id": "obj-43",
+					"linecount": 2,
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 420.0, 506.0, 360.0, 20.0 ],
-					"text": "Log spectrum (dB): 30+10 Hz -> 40 Hz (image @ 20 Hz)"
-				}
-			},
-			{
-				"box": {
-					"fontface": 1,
-					"id": "obj-44",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [ 810.0, 92.0, 290.0, 20.0 ],
-					"text": "2B. Demo B: Smoothed Phase Rotation & Scope"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-45",
-					"maxclass": "live.dial",
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [ "", "float" ],
-					"parameter_enable": 1,
-					"patching_rect": [ 810.0, 120.0, 62.0, 48.0 ],
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_initial": [ 0.0 ],
-							"parameter_initial_enable": 1,
-							"parameter_longname": "Phase Angle (deg)",
-							"parameter_mmax": 360.0,
-							"parameter_mmin": 0.0,
-							"parameter_shortname": "Phase",
-							"parameter_type": 0,
-							"parameter_unitstyle": 1
-						}
-					},
-					"varname": "phase_deg_dial"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-46",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "float" ],
-					"patching_rect": [ 810.0, 174.0, 92.0, 22.0 ],
-					"text": "* 0.0174532925"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-47",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [ "float", "float" ],
-					"patching_rect": [ 810.0, 202.0, 56.0, 22.0 ],
-					"text": "t f f"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-48",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [ "float" ],
-					"patching_rect": [ 810.0, 230.0, 30.0, 22.0 ],
-					"text": "cos"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-49",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [ "float" ],
-					"patching_rect": [ 890.0, 230.0, 28.0, 22.0 ],
-					"text": "sin"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-63",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "" ],
-					"patching_rect": [ 810.0, 258.0, 63.0, 22.0 ],
-					"text": "pack 0. 20."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-64",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 2,
-					"outlettype": [ "signal", "bang" ],
-					"patching_rect": [ 810.0, 286.0, 46.0, 22.0 ],
-					"text": "line~ 1."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-65",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "" ],
-					"patching_rect": [ 890.0, 258.0, 63.0, 22.0 ],
-					"text": "pack 0. 20."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-66",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 2,
-					"outlettype": [ "signal", "bang" ],
-					"patching_rect": [ 890.0, 286.0, 46.0, 22.0 ],
-					"text": "line~ 0."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-50",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 810.0, 326.0, 42.0, 22.0 ],
-					"text": "*~"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-51",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 890.0, 326.0, 42.0, 22.0 ],
-					"text": "*~"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-52",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 810.0, 358.0, 99.0, 22.0 ],
-					"text": "+~"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-67",
-					"maxclass": "toggle",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [ "int" ],
-					"parameter_enable": 0,
-					"patching_rect": [ 810.0, 392.0, 24.0, 24.0 ]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-68",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [ 838.0, 394.0, 240.0, 20.0 ],
-					"text": "Sum I + Rotated (cancels at 180 deg)"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-69",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "int" ],
-					"patching_rect": [ 810.0, 422.0, 29.5, 22.0 ],
-					"text": "+ 1"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-70",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 920.0, 422.0, 42.0, 22.0 ],
-					"text": "+~"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-71",
-					"maxclass": "newobj",
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 920.0, 450.0, 42.0, 22.0 ],
-					"text": "*~ 0.5"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-72",
-					"maxclass": "newobj",
-					"numinlets": 3,
-					"numoutlets": 1,
-					"outlettype": [ "signal" ],
-					"patching_rect": [ 810.0, 480.0, 129.0, 22.0 ],
-					"text": "selector~ 2 1"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-73",
-					"maxclass": "scope~",
-					"numinlets": 2,
-					"numoutlets": 0,
-					"patching_rect": [ 810.0, 514.0, 260.0, 120.0 ]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-74",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [ 810.0, 638.0, 270.0, 20.0 ],
-					"text": "Scope: try Source 3 (Sawtooth) + Phase dial"
+					"patching_rect": [ 420.0, 526.0, 440.0, 33.0 ],
+					"text": "Log spectrum (-100..0 dB): select Test Sine (25 Hz, low gain) + 10 Hz shift\nto compare 35 Hz target vs. 15 Hz residual image (also try native freqshift~)."
 				}
 			},
 			{
@@ -902,8 +701,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 24.0, 562.0, 260.0, 20.0 ],
-					"text": "3. Output Mode & Audio"
+					"patching_rect": [ 24.0, 560.0, 380.0, 20.0 ],
+					"text": "3. Output Mode & Audition (Demo A: SSB vs. Demo B: Pseudo-Stereo)"
 				}
 			},
 			{
@@ -913,7 +712,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 24.0, 586.0, 70.0, 22.0 ],
+					"patching_rect": [ 24.0, 584.0, 70.0, 22.0 ],
 					"text": "loadmess 0"
 				}
 			},
@@ -927,20 +726,31 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 614.0, 480.0, 24.0 ],
+					"patching_rect": [ 24.0, 612.0, 420.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "1. SSB Shifter (Demo A)", "2. Phase Rotation (Demo B)", "3. Pseudo-Stereo I/Q (Demo B)" ],
+							"parameter_enum": [ "1. SSB Frequency Shifter (A/B)", "2. Pseudo-Stereo (L = I, R = Q)" ],
 							"parameter_initial": [ 0.0 ],
 							"parameter_initial_enable": 1,
-							"parameter_longname": "Output Mode",
-							"parameter_mmax": 2,
-							"parameter_shortname": "Output",
+							"parameter_longname": "Output Demo",
+							"parameter_mmax": 1,
+							"parameter_shortname": "Demo",
 							"parameter_type": 2,
 							"parameter_unitstyle": 9
 						}
 					},
-					"varname": "output_mode_tab"
+					"varname": "output_demo_tab"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-49",
+					"linecount": 2,
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 456.0, 608.0, 380.0, 33.0 ],
+					"text": "Demo B — Pseudo-Stereo (L = I, R = Q): fixed 90-deg wideband phase split\nfor mono-compatible stereo widening (especially clear on headphones)."
 				}
 			},
 			{
@@ -950,7 +760,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "int" ],
-					"patching_rect": [ 24.0, 646.0, 29.5, 22.0 ],
+					"patching_rect": [ 24.0, 644.0, 29.5, 22.0 ],
 					"text": "+ 1"
 				}
 			},
@@ -958,22 +768,22 @@
 				"box": {
 					"id": "obj-57",
 					"maxclass": "newobj",
-					"numinlets": 4,
+					"numinlets": 3,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 24.0, 680.0, 140.0, 22.0 ],
-					"text": "selector~ 3 1"
+					"patching_rect": [ 24.0, 676.0, 120.0, 22.0 ],
+					"text": "selector~ 2 1"
 				}
 			},
 			{
 				"box": {
 					"id": "obj-58",
 					"maxclass": "newobj",
-					"numinlets": 4,
+					"numinlets": 3,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 180.0, 680.0, 140.0, 22.0 ],
-					"text": "selector~ 3 1"
+					"patching_rect": [ 168.0, 676.0, 120.0, 22.0 ],
+					"text": "selector~ 2 1"
 				}
 			},
 			{
@@ -986,10 +796,10 @@
 					"orientation": 1,
 					"outlettype": [ "signal", "signal", "", "float", "list" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 720.0, 175.0, 47.0 ],
+					"patching_rect": [ 340.0, 668.0, 160.0, 47.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_initial": [ -6.0 ],
+							"parameter_initial": [ -12.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "live.gain~",
 							"parameter_mmax": 6.0,
@@ -1008,7 +818,7 @@
 					"maxclass": "ezdac~",
 					"numinlets": 2,
 					"numoutlets": 0,
-					"patching_rect": [ 220.0, 720.0, 45.0, 45.0 ]
+					"patching_rect": [ 520.0, 668.0, 45.0, 45.0 ]
 				}
 			}
 		],
@@ -1039,6 +849,18 @@
 			},
 			{
 				"patchline": {
+					"destination": [ "obj-8", 0 ],
+					"source": [ "obj-44", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-8", 0 ],
+					"source": [ "obj-45", 0 ]
+				}
+			},
+			{
+				"patchline": {
 					"destination": [ "obj-9", 0 ],
 					"source": [ "obj-8", 0 ]
 				}
@@ -1059,18 +881,6 @@
 				"patchline": {
 					"destination": [ "obj-12", 2 ],
 					"source": [ "obj-11", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-62", 0 ],
-					"source": [ "obj-61", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-12", 3 ],
-					"source": [ "obj-62", 0 ]
 				}
 			},
 			{
@@ -1107,6 +917,18 @@
 				"patchline": {
 					"destination": [ "obj-18", 0 ],
 					"source": [ "obj-17", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-21", 0 ],
+					"source": [ "obj-47", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-21", 0 ],
+					"source": [ "obj-48", 0 ]
 				}
 			},
 			{
@@ -1159,14 +981,14 @@
 			},
 			{
 				"patchline": {
-					"destination": [ "obj-31", 1 ],
-					"source": [ "obj-30", 0 ]
+					"destination": [ "obj-31", 0 ],
+					"source": [ "obj-26", 0 ]
 				}
 			},
 			{
 				"patchline": {
-					"destination": [ "obj-31", 0 ],
-					"source": [ "obj-26", 0 ]
+					"destination": [ "obj-31", 1 ],
+					"source": [ "obj-30", 0 ]
 				}
 			},
 			{
@@ -1279,174 +1101,6 @@
 			},
 			{
 				"patchline": {
-					"destination": [ "obj-57", 1 ],
-					"source": [ "obj-41", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-58", 1 ],
-					"source": [ "obj-41", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-46", 0 ],
-					"source": [ "obj-45", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-47", 0 ],
-					"source": [ "obj-46", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-48", 0 ],
-					"source": [ "obj-47", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-49", 0 ],
-					"source": [ "obj-47", 1 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-63", 0 ],
-					"source": [ "obj-48", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-64", 0 ],
-					"source": [ "obj-63", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-65", 0 ],
-					"source": [ "obj-49", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-66", 0 ],
-					"source": [ "obj-65", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-50", 0 ],
-					"source": [ "obj-18", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-50", 1 ],
-					"source": [ "obj-64", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-51", 0 ],
-					"source": [ "obj-18", 1 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-51", 1 ],
-					"source": [ "obj-66", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-52", 0 ],
-					"source": [ "obj-50", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-52", 1 ],
-					"source": [ "obj-51", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-69", 0 ],
-					"source": [ "obj-67", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-72", 0 ],
-					"source": [ "obj-69", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-72", 1 ],
-					"source": [ "obj-52", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-70", 0 ],
-					"source": [ "obj-18", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-70", 1 ],
-					"source": [ "obj-52", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-71", 0 ],
-					"source": [ "obj-70", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-72", 2 ],
-					"source": [ "obj-71", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-73", 0 ],
-					"source": [ "obj-72", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-57", 2 ],
-					"source": [ "obj-72", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-58", 2 ],
-					"source": [ "obj-72", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-57", 3 ],
-					"source": [ "obj-18", 0 ]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [ "obj-58", 3 ],
-					"source": [ "obj-18", 1 ]
-				}
-			},
-			{
-				"patchline": {
 					"destination": [ "obj-55", 0 ],
 					"source": [ "obj-54", 0 ]
 				}
@@ -1467,6 +1121,30 @@
 				"patchline": {
 					"destination": [ "obj-58", 0 ],
 					"source": [ "obj-56", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-57", 1 ],
+					"source": [ "obj-41", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-57", 2 ],
+					"source": [ "obj-18", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-58", 1 ],
+					"source": [ "obj-41", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-58", 2 ],
+					"source": [ "obj-18", 1 ]
 				}
 			},
 			{
