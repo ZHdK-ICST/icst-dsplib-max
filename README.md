@@ -16,7 +16,17 @@ Max 8/9 externals (`v0.2.0`) wrapping [ZHdK-ICST/icst-dsplib](https://github.com
 
 All externals print a once-per-class version banner on first load, support `@verbose 1` for control-thread parameter/DSP logging, and respond to the `status` message with a one-line state summary in the Max Console.
 
-## Clone & Build
+## Quick Install (Prebuilt Release)
+
+1. Download `icst-dsplib-max-vX.Y.Z.zip` from [GitHub Releases](https://github.com/ZHdK-ICST/icst-dsplib-max/releases).
+2. Unzip the `icst-dsplib-max/` folder into `~/Documents/Max 9/Packages/` (macOS) or `%USERPROFILE%\Documents\Max 9\Packages\` (Windows). Use `Max 8` in place of `Max 9` for Max 8.
+3. **macOS Gatekeeper note:** because CI builds are ad-hoc signed (not Apple notarized), run the following if macOS blocks loading the `.mxo` externals:
+   ```bash
+   xattr -dr com.apple.quarantine ~/Documents/Max\ 9/Packages/icst-dsplib-max
+   ```
+4. Restart Max and open **`Extras → ICST DSP Library Overview`**.
+
+## Build from Source
 
 ```bash
 git clone --recursive https://github.com/ZHdK-ICST/icst-dsplib-max.git

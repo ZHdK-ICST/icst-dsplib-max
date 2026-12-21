@@ -1,0 +1,201 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version label for dry-run archive (e.g. v0.2.0-dryrun)'
+        required: false
+        default: 'dryrun'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build macOS (Universal x86_64 + arm64)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+          -DICSTDSP_USE_SSE2=OFF
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Verify Universal Binary slices and codesign
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=(externals/*.mxo)
+          if [ ${#bundles[@]} -ne 7 ]; then
+            echo "Error: expected 7 .mxo bundles in externals/, found ${#bundles[@]}"
+            exit 1
+          fi
+          for bundle in "${bundles[@]}"; do
+            name=$(basename "$bundle" .mxo)
+            bin="$bundle/Contents/MacOS/$name"
+            info=$(lipo -info "$bin")
+            echo "$info"
+            echo "$info" | grep -q "x86_64"
+            echo "$info" | grep -q "arm64"
+            codesign --verify --deep --strict "$bundle"
+          done
+
+      - name: Archive macOS externals
+        run: |
+          set -euo pipefail
+          (cd externals && tar -czf ../macos-externals.tar.gz *.mxo)
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-externals
+          path: macos-externals.tar.gz
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (MSVC x64)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Run CTest
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Verify .mxe64 externals
+        shell: pwsh
+        run: |
+          $externals = Get-ChildItem -Path externals -Filter "*.mxe64"
+          if ($externals.Count -ne 7) {
+            Write-Error "Expected 7 .mxe64 externals in externals/, found $($externals.Count)"
+            exit 1
+          }
+          $externals | ForEach-Object { Write-Host $_.Name }
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-externals
+          path: externals/*.mxe64
+          if-no-files-found: error
+
+  package-and-release:
+    name: Package Max Package & Publish Release
+    needs: [ build-macos, build-windows ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: macos-externals
+          path: artifacts/macos
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: windows-externals
+          path: artifacts/windows
+
+      - name: Assemble and zip cross-platform Max Package
+        env:
+          DRYRUN_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="${DRYRUN_TAG:-dryrun}"
+          fi
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+
+          pkg_dir="icst-dsplib-max"
+          rm -rf "$pkg_dir"
+          mkdir -p "$pkg_dir/externals" "$pkg_dir/help" "$pkg_dir/extras"
+
+          tar -xzf artifacts/macos/macos-externals.tar.gz -C "$pkg_dir/externals"
+          cp artifacts/windows/*.mxe64 "$pkg_dir/externals/"
+          cp help/*.maxhelp "$pkg_dir/help/"
+          cp extras/*.maxpat "$pkg_dir/extras/"
+          cp package-info.json README.md LICENSE "$pkg_dir/"
+
+          shopt -s nullglob
+          mxo_list=("$pkg_dir"/externals/*.mxo)
+          mxe_list=("$pkg_dir"/externals/*.mxe64)
+          echo "Found ${#mxo_list[@]} .mxo bundles and ${#mxe_list[@]} .mxe64 externals"
+          if [ ${#mxo_list[@]} -ne 7 ] || [ ${#mxe_list[@]} -ne 7 ]; then
+            echo "Error: expected 7 .mxo and 7 .mxe64 externals in assembled package"
+            exit 1
+          fi
+
+          zip_name="icst-dsplib-max-${TAG}.zip"
+          zip -ry "$zip_name" "$pkg_dir"
+          sha256sum "$zip_name" > "${zip_name}.sha256"
+
+          echo "ZIP_NAME=${zip_name}" >> "$GITHUB_ENV"
+          echo "SHA_NAME=${zip_name}.sha256" >> "$GITHUB_ENV"
+          ls -lh "$zip_name" "${zip_name}.sha256"
+
+      - name: Upload packaged Max Package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: max-package-${{ env.RELEASE_TAG }}
+          path: |
+            ${{ env.ZIP_NAME }}
+            ${{ env.SHA_NAME }}
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat <<'EOF' > release_notes.md
+          ### Quick Install (Max 8 / Max 9)
+
+          1. Download `icst-dsplib-max-${RELEASE_TAG}.zip` below and unzip the `icst-dsplib-max/` folder into `~/Documents/Max 9/Packages/` (macOS) or `%USERPROFILE%\Documents\Max 9\Packages\` (Windows). Use `Max 8` for Max 8.
+          2. **macOS Gatekeeper note:** Because CI builds are ad-hoc signed (not Apple notarized), remove the quarantine attribute if macOS blocks loading the `.mxo` externals:
+             ```bash
+             xattr -dr com.apple.quarantine ~/Documents/Max\ 9/Packages/icst-dsplib-max
+             ```
+          3. Restart Max and open **Extras → ICST DSP Library Overview**.
+
+          EOF
+          sed -i "s/\${RELEASE_TAG}/${RELEASE_TAG}/g" release_notes.md
+
+          gh release create "${RELEASE_TAG}" \
+            "${ZIP_NAME}" \
+            "${SHA_NAME}" \
+            --title "icst-dsplib-max ${RELEASE_TAG}" \
+            --notes-file release_notes.md \
+            --generate-notes
