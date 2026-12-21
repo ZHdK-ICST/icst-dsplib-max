@@ -38,9 +38,11 @@ constexpr size_t k_min_scratch       = 4096;
 constexpr int k_mode_lsf     = 0;
 constexpr int k_mode_lattice = 1;
 
-constexpr float k_lsf_min     = 0.0005f;
-constexpr float k_lsf_max     = 0.4995f;
-constexpr float k_lsf_min_sep = 0.0005f;
+constexpr float k_lsf_min        = 0.0005f;
+constexpr float k_lsf_max        = 0.4995f;
+constexpr float k_lsf_min_sep    = 0.0005f;
+constexpr float k_diag_load_eps  = 1.0e-3f;  // -30 dB white-noise diagonal loading for band-limited audio
+constexpr double k_lag_window_hz = 60.0;     // mild Gaussian lag windowing (standard speech LPC regularization)
 
 int sanitize_even_order(int order)
 {
@@ -113,6 +115,7 @@ struct lpc_analyze_state {
     std::vector<float>  ring;
     std::vector<float>  frame;
     std::vector<float>  window;
+    std::vector<float>  lag_window;
     std::vector<float>  acorr;
     std::vector<double> lpc_a;
     std::vector<double> lpc_k;
@@ -127,10 +130,11 @@ struct lpc_analyze_state {
     double              current_gain { 0.0 };
 };
 
-std::unique_ptr<lpc_analyze_state> create_analyze_state(int order, int framesize, size_t scratch_len)
+std::unique_ptr<lpc_analyze_state> create_analyze_state(int order, int framesize, size_t scratch_len, double samplerate_hz)
 {
-    const int p = sanitize_even_order(order);
-    const int n = std::clamp(framesize, k_min_framesize, k_max_framesize);
+    const int    p  = sanitize_even_order(order);
+    const int    n  = std::clamp(framesize, k_min_framesize, k_max_framesize);
+    const double sr = (std::isfinite(samplerate_hz) && samplerate_hz > 0.0) ? samplerate_hz : k_default_samplerate_hz;
 
     auto st       = std::make_unique<lpc_analyze_state>();
     st->order     = p;
@@ -147,6 +151,13 @@ std::unique_ptr<lpc_analyze_state> create_analyze_state(int order, int framesize
         w_sum += w * w;
     }
     st->win_energy_sum = (w_sum > 0.0) ? w_sum : 1.0;
+
+    // Precompute mild Gaussian lag window (exp(-0.5 * (2*pi*bw*lag/sr)^2)) to avoid audio-thread exp()
+    st->lag_window.resize(static_cast<size_t>(p + 1), 1.0f);
+    for (int lag = 1; lag <= p; ++lag) {
+        const double x = k_two_pi * k_lag_window_hz * static_cast<double>(lag) / sr;
+        st->lag_window[static_cast<size_t>(lag)] = static_cast<float>(std::exp(-0.5 * x * x));
+    }
 
     st->acorr.assign(static_cast<size_t>(p + 1), 0.0f);
     st->lpc_a.assign(static_cast<size_t>(p + 1), 0.0);
@@ -190,7 +201,7 @@ class icst_lpc_analyze : public object<icst_lpc_analyze>, public vector_operator
         const double sr       = vector_operator<>::samplerate();
         const double valid_sr = (std::isfinite(sr) && sr > 0.0) ? sr : k_default_samplerate_hz;
         m_samplerate_hz.store(valid_sr, std::memory_order_release);
-        m_active_state = create_analyze_state(k_default_order, k_default_framesize, k_min_scratch);
+        m_active_state = create_analyze_state(k_default_order, k_default_framesize, k_min_scratch, valid_sr);
         icst_max::post_startup_banner<icst_lpc_analyze>(cout, "icst_lpc_analyze~");
     }
 
@@ -264,7 +275,8 @@ class icst_lpc_analyze : public object<icst_lpc_analyze>, public vector_operator
     void schedule_state_reinit(int order, int framesize)
     {
         const size_t vs   = static_cast<size_t>(std::max<long>(64, m_vector_size.load(std::memory_order_acquire)));
-        auto next_state   = create_analyze_state(order, framesize, vs);
+        const double sr   = m_samplerate_hz.load(std::memory_order_acquire);
+        auto next_state   = create_analyze_state(order, framesize, vs, sr);
         std::unique_ptr<lpc_analyze_state> to_delete;
         {
             std::lock_guard<std::mutex> lock(m_swap_mutex);
@@ -473,7 +485,8 @@ class icst_lpc_analyze : public object<icst_lpc_analyze>, public vector_operator
             auto fresh_state = create_analyze_state(
                 m_order_val.load(std::memory_order_acquire),
                 m_framesize_val.load(std::memory_order_acquire),
-                static_cast<size_t>(vs));
+                static_cast<size_t>(vs),
+                sr);
             std::unique_ptr<lpc_analyze_state> old_active;
             std::unique_ptr<lpc_analyze_state> old_pending;
             std::unique_ptr<lpc_analyze_state> old_retired;
@@ -581,6 +594,13 @@ class icst_lpc_analyze : public object<icst_lpc_analyze>, public vector_operator
                 }
                 else {
                     icstdsp::BlkDsp::bacorr(st.acorr.data(), st.frame.data(), p + 1, n);
+
+                    // Regularize autocorrelation for band-limited signals (prevents float32 Toeplitz singularity)
+                    st.acorr[0] *= (1.0f + k_diag_load_eps);
+                    for (int lag = 1; lag <= p; ++lag) {
+                        st.acorr[static_cast<size_t>(lag)] *= st.lag_window[static_cast<size_t>(lag)];
+                    }
+
                     const icstdsp::cpx res = icstdsp::AudioAnalysis::lpdurbin(
                         st.lpc_a.data(), st.lpc_k.data(), st.acorr.data(), p);
 

@@ -434,21 +434,24 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
             REQUIRE(all_finite_bounded(out_tight, 1.0));
         }
 
-        WHEN("morphing the exact preloaded /a/ and /i/ help-patch LSF presets (@usegain 1)")
+        WHEN("morphing the exact preloaded /a/ and /i/ help-patch presets in both LSF and lattice modes (@usegain 1)")
         {
-            const std::vector<double> preset_a = {
+            const std::vector<double> lsf_a = {
                 0.018, 0.015, 0.0227, 0.0509, 0.0699, 0.1261, 0.1663, 0.1971, 0.2284,
                 0.2608, 0.2893, 0.3197, 0.3497, 0.3826, 0.41, 0.4417, 0.4703
             };
-            const std::vector<double> preset_i = {
+            const std::vector<double> lsf_i = {
                 0.012, 0.0067, 0.0252, 0.0559, 0.0672, 0.1202, 0.1639, 0.196, 0.227,
                 0.2601, 0.2885, 0.3193, 0.3491, 0.3823, 0.4097, 0.4416, 0.4702
             };
-
-            obj.m_mode    = symbol("lsf");
-            obj.m_usegain = true;
-            obj.m_freeze  = false;
-            obj.dspsetup({ 48000.0, 64 });
+            const std::vector<double> lat_a = {
+                0.018, -0.9836, 0.0593, 0.4128, 0.3682, 0.2695, 0.0969, -0.0489, -0.0896,
+                -0.0864, -0.0541, 0.0537, 0.1197, 0.1257, 0.1290, 0.0558, 0.0668
+            };
+            const std::vector<double> lat_i = {
+                0.012, -0.9932, 0.0054, 0.3514, 0.2692, 0.1102, -0.0893, -0.1927, -0.1678,
+                -0.1026, -0.0229, 0.1002, 0.1542, 0.1395, 0.1257, 0.0476, 0.0685
+            };
 
             // Sawtooth excitation at 110 Hz, amplitude 0.7 (matching help patch)
             auto saw = make_sawtooth(4096, 110.0, 48000.0);
@@ -457,24 +460,56 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
             }
 
             const std::vector<double> morph_points = { 0.0, 0.5, 1.0 };
+
+            // 1. LSF presets
+            obj.m_mode    = symbol("lsf");
+            obj.m_usegain = true;
+            obj.m_freeze  = false;
+            obj.dspsetup({ 48000.0, 64 });
+            std::vector<double> lsf_rms_vals;
             for (double t : morph_points) {
                 atoms pkt;
                 pkt.reserve(17);
                 for (size_t k = 0; k < 17; ++k) {
-                    pkt.push_back(preset_a[k] * (1.0 - t) + preset_i[k] * t);
+                    pkt.push_back(lsf_a[k] * (1.0 - t) + lsf_i[k] * t);
                 }
                 obj.list_msg(pkt, 1);
                 const auto out = process_blocks(obj, saw, 64);
                 REQUIRE(all_finite_bounded(out, 1.0));
-
                 double peak = 0.0;
                 for (size_t i = 512; i < out.size(); ++i) {
                     peak = std::max(peak, std::abs(out[i]));
                 }
-                // Strictly inside linear region (below 0.95 soft-limiter knee, zero distortion)
                 REQUIRE(peak > 0.05);
                 REQUIRE(peak < 0.85);
+                lsf_rms_vals.push_back(rms_range(out, 512));
             }
+            REQUIRE(std::abs(lsf_rms_vals[0] - lsf_rms_vals[2]) > 0.02);
+
+            // 2. Lattice presets
+            obj.m_mode    = symbol("lattice");
+            obj.m_usegain = true;
+            obj.m_freeze  = false;
+            obj.dspsetup({ 48000.0, 64 });
+            std::vector<double> lat_rms_vals;
+            for (double t : morph_points) {
+                atoms pkt;
+                pkt.reserve(17);
+                for (size_t k = 0; k < 17; ++k) {
+                    pkt.push_back(lat_a[k] * (1.0 - t) + lat_i[k] * t);
+                }
+                obj.list_msg(pkt, 1);
+                const auto out = process_blocks(obj, saw, 64);
+                REQUIRE(all_finite_bounded(out, 1.0));
+                double peak = 0.0;
+                for (size_t i = 512; i < out.size(); ++i) {
+                    peak = std::max(peak, std::abs(out[i]));
+                }
+                REQUIRE(peak > 0.05);
+                REQUIRE(peak < 0.85);
+                lat_rms_vals.push_back(rms_range(out, 512));
+            }
+            REQUIRE(std::abs(lat_rms_vals[0] - lat_rms_vals[2]) > 0.02);
         }
 
         WHEN("clear and dspsetup sample-rate changes occur")

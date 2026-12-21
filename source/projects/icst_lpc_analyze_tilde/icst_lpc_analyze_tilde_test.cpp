@@ -231,6 +231,84 @@ SCENARIO("icst_lpc_analyze~ extracts valid LSF and lattice models plus residual"
             REQUIRE(rms_range(res, 2560) < 1e-4);
         }
 
+        WHEN("analyzing a band-limited voiced signal (strictly < 7 kHz at 48 kHz SR, mimicking cherokee.aif)")
+        {
+            constexpr double sr    = 48000.0;
+            constexpr size_t total = 4096;
+            std::vector<double> bl_sig(total, 0.0);
+            for (size_t i = 0; i < total; ++i) {
+                const double t = static_cast<double>(i) / sr;
+                double v = 0.0;
+                // Harmonics 1..49 of 140 Hz -> strictly band-limited to < 7 kHz (zero energy 7..24 kHz)
+                for (int h = 1; h < 50; ++h) {
+                    const double f = 140.0 * static_cast<double>(h);
+                    const double g = 1.0 / (1.0 + std::pow((f - 700.0) / 100.0, 2.0))
+                                     + 0.7 / (1.0 + std::pow((f - 1200.0) / 120.0, 2.0))
+                                     + 0.4 / (1.0 + std::pow((f - 2600.0) / 180.0, 2.0));
+                    v += (g / static_cast<double>(h)) * std::sin(k_two_pi * f * t + 0.3 * static_cast<double>(h));
+                }
+                bl_sig[i] = v;
+            }
+            const double in_rms = rms_range(bl_sig, 0);
+            for (double& x : bl_sig) {
+                x *= (0.25 / in_rms);
+            }
+
+            obj.m_order = 16;
+            obj.m_mode  = symbol("lsf");
+            obj.dspsetup({ sr, 64 });
+
+            const auto res = process_blocks(obj, bl_sig, 64);
+            const auto pkt = obj.last_packet();
+
+            REQUIRE(all_finite(res));
+            REQUIRE(pkt.size() == 17);
+            // Regularized lpdurbin must succeed cleanly (never fall back to gain == 0 bypass)
+            REQUIRE(pkt[0] > 1e-4);
+            for (size_t i = 1; i < pkt.size(); ++i) {
+                REQUIRE(pkt[i] > 0.0);
+                REQUIRE(pkt[i] < 0.5);
+                if (i > 1) {
+                    REQUIRE(pkt[i] > pkt[i - 1]);
+                }
+            }
+
+            // Raw residual must be genuinely whitened (much lower RMS than input) and free of spikes
+            const double res_rms = rms_range(res, 1536);
+            REQUIRE(res_rms > 1e-4);
+            REQUIRE(res_rms < 0.25 * 0.25);
+
+            double max_res = 0.0;
+            for (size_t i = 1536; i < res.size(); ++i) {
+                max_res = std::max(max_res, std::abs(res[i]));
+            }
+            REQUIRE(max_res < 0.3);
+
+            // Verify round-trip reconstruction through gliding lpssynth (unity gain, matching @usegain 0)
+            std::vector<float> lsf(16, 0.0f);
+            for (size_t i = 0; i < 16; ++i) {
+                lsf[i] = static_cast<float>(pkt[i + 1]);
+            }
+            std::vector<float> recon_f(res.size() - 1536, 0.0f);
+            for (size_t i = 1536; i < res.size(); ++i) {
+                recon_f[i - 1536] = static_cast<float>(res[i]);
+            }
+            std::vector<double> c(33, 0.0);
+            std::vector<double> work(static_cast<size_t>(icstdsp::AudioAnalysis::lpssynth_worksize(16)), 0.0);
+            icstdsp::AudioAnalysis::lpssynth(
+                recon_f.data(), lsf.data(), lsf.data(), c.data(),
+                static_cast<int>(recon_f.size()), 16, work.data());
+
+            std::vector<double> recon(recon_f.size(), 0.0);
+            for (size_t i = 0; i < recon_f.size(); ++i) {
+                recon[i] = static_cast<double>(recon_f[i]);
+            }
+            REQUIRE(all_finite(recon));
+            const double recon_rms = rms_range(recon, 512);
+            REQUIRE(recon_rms > 0.15);
+            REQUIRE(recon_rms < 0.40);
+        }
+
         WHEN("clear and dspsetup sample-rate changes occur")
         {
             const auto sig = make_resonant_vowel(2048, 48000.0);
