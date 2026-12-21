@@ -1,0 +1,354 @@
+/// @file
+/// @ingroup    icst_dsplib
+/// @copyright  Copyright (c) 2026, Zurich University of the Arts, Stefano Papetti.
+/// @license    BSD 2-Clause License (see LICENSE).
+
+#include "c74_min_unittest.h"
+#include "icst_lpc_synth_tilde.cpp"
+#include "BlkDsp.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <vector>
+
+namespace {
+
+constexpr double k_two_pi = 2.0 * 3.14159265358979323846;
+
+void ensure_class_registered()
+{
+    static const bool registered = []() {
+        ext_main(nullptr);
+        return true;
+    }();
+    (void)registered;
+}
+
+std::vector<double> make_resonant_vowel(size_t total, double sr, double f1_hz, double f2_hz)
+{
+    std::vector<double> sig(total, 0.0);
+    const double f0 = 140.0;
+    const double w1 = k_two_pi * f1_hz / sr;
+    const double r1 = 0.94;
+    const double w2 = k_two_pi * f2_hz / sr;
+    const double r2 = 0.92;
+
+    double y1a = 0.0, y1b = 0.0;
+    double y2a = 0.0, y2b = 0.0;
+    double phase = 0.0;
+    const double inc = f0 / sr;
+
+    for (size_t i = 0; i < total; ++i) {
+        const double exc = 2.0 * phase - 1.0;
+        phase += inc;
+        if (phase >= 1.0) {
+            phase -= 1.0;
+        }
+        const double y1 = 0.12 * exc + 2.0 * r1 * std::cos(w1) * y1a - (r1 * r1) * y1b;
+        y1b = y1a;
+        y1a = y1;
+
+        const double y2 = y1 + 2.0 * r2 * std::cos(w2) * y2a - (r2 * r2) * y2b;
+        y2b = y2a;
+        y2a = y2;
+
+        sig[i] = std::clamp(0.15 * y2, -0.9, 0.9);
+    }
+    return sig;
+}
+
+std::vector<double> make_white_noise(size_t total)
+{
+    std::vector<double> out(total, 0.0);
+    uint32_t state = 0x12345678u;
+    for (size_t i = 0; i < total; ++i) {
+        state = state * 1664525u + 1013904223u;
+        const double u = static_cast<double>(state) / 4294967296.0;
+        out[i] = 2.0 * u - 1.0;
+    }
+    return out;
+}
+
+std::vector<double> make_sawtooth(size_t total, double freq_hz, double sr)
+{
+    std::vector<double> out(total, 0.0);
+    double phase = 0.0;
+    const double inc = freq_hz / sr;
+    for (size_t i = 0; i < total; ++i) {
+        out[i] = 2.0 * phase - 1.0;
+        phase += inc;
+        if (phase >= 1.0) {
+            phase -= 1.0;
+        }
+    }
+    return out;
+}
+
+std::vector<double> process_blocks(icst_lpc_synth& obj, const std::vector<double>& exc, size_t block_size)
+{
+    std::vector<double> out(exc.size(), 0.0);
+    std::vector<double> in_buf(block_size, 0.0);
+    std::vector<double> out_buf(block_size, 0.0);
+
+    size_t offset = 0;
+    while (offset < exc.size()) {
+        const size_t n = std::min(block_size, exc.size() - offset);
+        std::copy_n(exc.data() + offset, n, in_buf.data());
+
+        double* in_ptrs[1]  = { in_buf.data() };
+        double* out_ptrs[1] = { out_buf.data() };
+
+        audio_bundle input(in_ptrs, 1, static_cast<long>(n));
+        audio_bundle output(out_ptrs, 1, static_cast<long>(n));
+        obj(input, output);
+
+        std::copy_n(out_buf.data(), n, out.data() + offset);
+        offset += n;
+    }
+    return out;
+}
+
+struct analysis_result {
+    atoms               lsf_packet;
+    atoms               lat_packet;
+    std::vector<double> norm_residual;
+};
+
+analysis_result analyze_offline(const std::vector<double>& sig, int order)
+{
+    const int n = static_cast<int>(sig.size());
+    std::vector<float> win_frame(static_cast<size_t>(n), 0.0f);
+    double w_sum = 0.0;
+    for (int i = 0; i < n; ++i) {
+        const double w = 0.5 * (1.0 - std::cos(k_two_pi * static_cast<double>(i) / static_cast<double>(n - 1)));
+        win_frame[static_cast<size_t>(i)] = static_cast<float>(sig[static_cast<size_t>(i)] * w);
+        w_sum += w * w;
+    }
+
+    std::vector<float> acorr(static_cast<size_t>(order + 1), 0.0f);
+    std::vector<double> a(static_cast<size_t>(order + 1), 0.0);
+    std::vector<double> k(static_cast<size_t>(order), 0.0);
+    std::vector<float> lsf(static_cast<size_t>(order), 0.0f);
+    std::vector<float> lsf_work(static_cast<size_t>(icstdsp::AudioAnalysis::lpctolsf_worksize(order, 1024)), 0.0f);
+
+    icstdsp::BlkDsp::bacorr(acorr.data(), win_frame.data(), order + 1, n);
+    const icstdsp::cpx dur = icstdsp::AudioAnalysis::lpdurbin(a.data(), k.data(), acorr.data(), order);
+    const double gain      = std::sqrt(std::max(0.0, static_cast<double>(acorr[0]) * static_cast<double>(dur.im) / w_sum));
+    const bool ok          = icstdsp::AudioAnalysis::lpctolsf(lsf.data(), a.data(), order, 1024, lsf_work.data());
+    REQUIRE(ok);
+
+    // Compute normalized residual via lpanalyze
+    std::vector<float> res_f(static_cast<size_t>(n), 0.0f);
+    for (int i = 0; i < n; ++i) {
+        res_f[static_cast<size_t>(i)] = static_cast<float>(sig[static_cast<size_t>(i)]);
+    }
+    std::vector<float> c_fir(static_cast<size_t>(order), 0.0f);
+    std::vector<float> fir_work(static_cast<size_t>(icstdsp::AudioAnalysis::lpanalyze_worksize(order)), 0.0f);
+    icstdsp::AudioAnalysis::lpanalyze(res_f.data(), c_fir.data(), a.data(), n, order, fir_work.data());
+
+    analysis_result out;
+    out.lsf_packet.push_back(gain);
+    out.lat_packet.push_back(gain);
+    for (int i = 0; i < order; ++i) {
+        out.lsf_packet.push_back(static_cast<double>(lsf[static_cast<size_t>(i)]));
+        out.lat_packet.push_back(k[static_cast<size_t>(i)]);
+    }
+    out.norm_residual.resize(static_cast<size_t>(n), 0.0);
+    const double inv_g = (gain > 1e-6) ? (1.0 / gain) : 0.0;
+    for (int i = 0; i < n; ++i) {
+        out.norm_residual[static_cast<size_t>(i)] = static_cast<double>(res_f[static_cast<size_t>(i)]) * inv_g;
+    }
+    return out;
+}
+
+bool all_finite_bounded(const std::vector<double>& v, double bound)
+{
+    for (double x : v) {
+        if (!std::isfinite(x) || std::abs(x) > bound) {
+            return false;
+        }
+    }
+    return true;
+}
+
+double rms_range(const std::vector<double>& v, size_t start)
+{
+    if (start >= v.size()) {
+        return 0.0;
+    }
+    double sum = 0.0;
+    const size_t count = v.size() - start;
+    for (size_t i = start; i < v.size(); ++i) {
+        sum += v[i] * v[i];
+    }
+    return std::sqrt(sum / static_cast<double>(count));
+}
+
+} // namespace
+
+SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
+{
+    ensure_class_registered();
+
+    GIVEN("an icst_lpc_synth~ instance at 48 kHz")
+    {
+        test_wrapper<icst_lpc_synth> an_instance;
+        icst_lpc_synth&              obj = an_instance;
+        obj.dspsetup({ 48000.0, 64 });
+
+        WHEN("performing round-trip resynthesis in both LSF and lattice modes")
+        {
+            const auto target = make_resonant_vowel(4096, 48000.0, 700.0, 1800.0);
+            const auto model  = analyze_offline(target, 16);
+            const double target_rms = rms_range(target, 1024);
+
+            // LSF mode
+            obj.m_mode = symbol("lsf");
+            obj.list_msg(model.lsf_packet, 1);
+            const auto out_lsf = process_blocks(obj, model.norm_residual, 64);
+            REQUIRE(all_finite_bounded(out_lsf, 10.0));
+            const double lsf_rms = rms_range(out_lsf, 1024);
+            REQUIRE(lsf_rms > 0.3 * target_rms);
+            REQUIRE(lsf_rms < 3.0 * target_rms);
+
+            // Lattice mode
+            obj.m_mode = symbol("lattice");
+            obj.list_msg(model.lat_packet, 1);
+            const auto out_lat = process_blocks(obj, model.norm_residual, 64);
+            REQUIRE(all_finite_bounded(out_lat, 10.0));
+            const double lat_rms = rms_range(out_lat, 1024);
+            REQUIRE(lat_rms > 0.3 * target_rms);
+            REQUIRE(lat_rms < 3.0 * target_rms);
+        }
+
+        WHEN("performing cross-synthesis with noise and sawtooth excitation")
+        {
+            const auto target = make_resonant_vowel(4096, 48000.0, 650.0, 1900.0);
+            const auto model  = analyze_offline(target, 16);
+
+            obj.m_mode = symbol("lsf");
+            obj.list_msg(model.lsf_packet, 1);
+
+            const auto noise_out = process_blocks(obj, make_white_noise(4096), 64);
+            REQUIRE(all_finite_bounded(noise_out, 10.0));
+            REQUIRE(rms_range(noise_out, 512) > 0.02);
+
+            const auto saw_out = process_blocks(obj, make_sawtooth(4096, 110.0, 48000.0), 64);
+            REQUIRE(all_finite_bounded(saw_out, 10.0));
+            REQUIRE(rms_range(saw_out, 512) > 0.02);
+        }
+
+        WHEN("freeze is enabled")
+        {
+            const auto target_a = make_resonant_vowel(2048, 48000.0, 700.0, 1800.0);
+            const auto model_a  = analyze_offline(target_a, 16);
+
+            obj.m_mode   = symbol("lsf");
+            obj.m_freeze = false;
+            obj.list_msg(model_a.lsf_packet, 1);
+            const double gain_a = obj.last_accepted_gain();
+            REQUIRE(gain_a > 1e-4);
+
+            obj.m_freeze = true;
+            atoms zero_packet(17, 0.0);
+            obj.list_msg(zero_packet, 1);
+            REQUIRE(obj.last_accepted_gain() == Approx(gain_a));
+
+            const auto frozen_out = process_blocks(obj, make_sawtooth(1024, 150.0, 48000.0), 64);
+            REQUIRE(all_finite_bounded(frozen_out, 10.0));
+            REQUIRE(rms_range(frozen_out, 256) > 0.01);
+
+            // Unfreeze and accept zero gain packet -> output decays to silence
+            obj.m_freeze = false;
+            obj.list_msg(zero_packet, 1);
+            REQUIRE(obj.last_accepted_gain() == Approx(0.0).margin(1e-9));
+            const auto unfrozen_out = process_blocks(obj, make_sawtooth(2048, 150.0, 48000.0), 64);
+            REQUIRE(all_finite_bounded(unfrozen_out, 10.0));
+            REQUIRE(rms_range(unfrozen_out, 1536) < 1e-3);
+        }
+
+        WHEN("receiving malformed, out-of-range, unsorted, or NaN/Inf coefficient packets")
+        {
+            const double nan_v = std::numeric_limits<double>::quiet_NaN();
+            const double inf_v = std::numeric_limits<double>::infinity();
+
+            // Pathological LSF packet
+            obj.m_mode = symbol("lsf");
+            atoms bad_lsf;
+            bad_lsf.push_back(0.5);
+            for (int i = 0; i < 16; ++i) {
+                if (i == 0) {
+                    bad_lsf.push_back(nan_v);
+                }
+                else if (i == 1) {
+                    bad_lsf.push_back(inf_v);
+                }
+                else if (i % 2 == 0) {
+                    bad_lsf.push_back(0.95); // out of (0, 0.5)
+                }
+                else {
+                    bad_lsf.push_back(-0.2); // negative & unsorted
+                }
+            }
+            obj.list_msg(bad_lsf, 1);
+            const auto san_lsf = obj.last_accepted_coeffs();
+            REQUIRE(san_lsf.size() == 16);
+            for (size_t i = 0; i < san_lsf.size(); ++i) {
+                REQUIRE(std::isfinite(san_lsf[i]));
+                REQUIRE(san_lsf[i] >= 0.0005 - 1e-9);
+                REQUIRE(san_lsf[i] <= 0.4995 + 1e-9);
+                if (i > 0) {
+                    REQUIRE(san_lsf[i] > san_lsf[i - 1]);
+                }
+            }
+            const auto out_bad_lsf = process_blocks(obj, make_white_noise(4096), 64);
+            REQUIRE(all_finite_bounded(out_bad_lsf, 100.0));
+
+            // Pathological lattice packet
+            obj.m_mode = symbol("lattice");
+            atoms bad_lat;
+            bad_lat.push_back(0.2);
+            for (int i = 0; i < 16; ++i) {
+                if (i == 0) {
+                    bad_lat.push_back(nan_v);
+                }
+                else if (i == 1) {
+                    bad_lat.push_back(inf_v);
+                }
+                else {
+                    bad_lat.push_back((i % 2 == 0) ? 2.5 : -3.0);
+                }
+            }
+            obj.list_msg(bad_lat, 1);
+            const auto san_lat = obj.last_accepted_coeffs();
+            REQUIRE(san_lat.size() == 16);
+            for (double v : san_lat) {
+                REQUIRE(std::isfinite(v));
+                REQUIRE(std::abs(v) <= 0.995 + 1e-9);
+            }
+            const auto out_bad_lat = process_blocks(obj, make_white_noise(4096), 64);
+            REQUIRE(all_finite_bounded(out_bad_lat, 100.0));
+        }
+
+        WHEN("clear and dspsetup sample-rate changes occur")
+        {
+            const auto target = make_resonant_vowel(2048, 48000.0, 700.0, 1800.0);
+            const auto model  = analyze_offline(target, 16);
+            obj.m_mode = symbol("lsf");
+            obj.list_msg(model.lsf_packet, 1);
+            process_blocks(obj, make_white_noise(1024), 64);
+
+            obj.clear();
+            const auto sil_out = process_blocks(obj, std::vector<double>(512, 0.0), 64);
+            REQUIRE(all_finite_bounded(sil_out, 1e-6));
+
+            obj.dspsetup({ 96000.0, 128 });
+            obj.list_msg(model.lsf_packet, 1);
+            const auto out96 = process_blocks(obj, make_sawtooth(2048, 120.0, 96000.0), 128);
+            REQUIRE(all_finite_bounded(out96, 10.0));
+            REQUIRE(rms_range(out96, 512) > 0.01);
+        }
+    }
+}

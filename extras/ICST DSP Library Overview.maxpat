@@ -9,7 +9,7 @@
 			"modernui": 1
 		},
 		"classnamespace": "box",
-		"rect": [ 100.0, 80.0, 840.0, 420.0 ],
+		"rect": [ 100.0, 80.0, 860.0, 500.0 ],
 		"bglocked": 0,
 		"openinpresentation": 0,
 		"default_fontsize": 12.0,
@@ -41,7 +41,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 28.0, 56.0, 780.0, 33.0 ],
+					"patching_rect": [ 28.0, 56.0, 800.0, 33.0 ],
 					"text": "Max 8/9 externals wrapping ZHdK-ICST/icst-dsplib (v1.3.2) via Cycling '74 min-api.\nClick any launcher button below to open that external's interactive .maxhelp patch."
 				}
 			},
@@ -52,7 +52,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 28.0, 108.0, 180.0, 20.0 ],
+					"patching_rect": [ 28.0, 108.0, 210.0, 20.0 ],
 					"text": "External Help Patch"
 				}
 			},
@@ -63,7 +63,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 240.0, 108.0, 560.0, 20.0 ],
+					"patching_rect": [ 260.0, 108.0, 560.0, 20.0 ],
 					"text": "Description & Musical Applications"
 				}
 			},
@@ -76,7 +76,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 28.0, 140.0, 192.0, 22.0 ],
+					"patching_rect": [ 28.0, 140.0, 215.0, 22.0 ],
 					"text": "load icst_vdelay~.maxhelp",
 					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
 				}
@@ -87,7 +87,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 240.0, 141.0, 570.0, 20.0 ],
+					"patching_rect": [ 260.0, 141.0, 570.0, 20.0 ],
 					"text": "icst_vdelay~ — Fractional allpass delay with smooth gliding (chorus, vibrato, Doppler, tuned comb)."
 				}
 			},
@@ -100,7 +100,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 28.0, 182.0, 192.0, 22.0 ],
+					"patching_rect": [ 28.0, 182.0, 215.0, 22.0 ],
 					"text": "load icst_delay~.maxhelp",
 					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
 				}
@@ -111,7 +111,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 240.0, 183.0, 570.0, 20.0 ],
+					"patching_rect": [ 260.0, 183.0, 570.0, 20.0 ],
 					"text": "icst_delay~ — Integer-sample delay with clickless, Doppler-free 3-stage switching (configurable zlevel)."
 				}
 			},
@@ -124,7 +124,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 28.0, 224.0, 192.0, 22.0 ],
+					"patching_rect": [ 28.0, 224.0, 215.0, 22.0 ],
 					"text": "load icst_f0~.maxhelp",
 					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
 				}
@@ -135,7 +135,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 240.0, 225.0, 570.0, 20.0 ],
+					"patching_rect": [ 260.0, 225.0, 570.0, 20.0 ],
 					"text": "icst_f0~ — Real-time pitch & tonality tracker (yin, cs_biased, mcleod, cs autocorrelation methods)."
 				}
 			},
@@ -148,7 +148,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 28.0, 266.0, 192.0, 22.0 ],
+					"patching_rect": [ 28.0, 266.0, 215.0, 22.0 ],
 					"text": "load icst_hilbert~.maxhelp",
 					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
 				}
@@ -159,8 +159,56 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 240.0, 267.0, 570.0, 20.0 ],
+					"patching_rect": [ 260.0, 267.0, 570.0, 20.0 ],
 					"text": "icst_hilbert~ — Wideband 90-deg Hilbert phase splitter (~76 dB SSB rejection, pseudo-stereo)."
+				}
+			},
+			{
+				"box": {
+					"bgcolor": [ 0.15, 0.38, 0.62, 1.0 ],
+					"fontface": 1,
+					"id": "obj-15",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 308.0, 215.0, 22.0 ],
+					"text": "load icst_lpc_analyze~.maxhelp",
+					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-16",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 260.0, 309.0, 570.0, 20.0 ],
+					"text": "icst_lpc_analyze~ — Real-time LPC spectral envelope (LSF / lattice) & residual analyzer."
+				}
+			},
+			{
+				"box": {
+					"bgcolor": [ 0.15, 0.38, 0.62, 1.0 ],
+					"fontface": 1,
+					"id": "obj-17",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 350.0, 215.0, 22.0 ],
+					"text": "load icst_lpc_synth~.maxhelp",
+					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-18",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 260.0, 351.0, 570.0, 20.0 ],
+					"text": "icst_lpc_synth~ — Gliding LSF / lattice LPC resynthesizer with freeze & vowel morphing."
 				}
 			},
 			{
@@ -170,7 +218,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 28.0, 320.0, 55.0, 22.0 ],
+					"patching_rect": [ 28.0, 404.0, 55.0, 22.0 ],
 					"text": "pcontrol"
 				}
 			},
@@ -181,7 +229,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 28.0, 362.0, 780.0, 33.0 ],
+					"patching_rect": [ 28.0, 444.0, 800.0, 33.0 ],
 					"text": "Shared diagnostics: all externals support @verbose 1 (control-thread logging) and the status message (one-line DSP summary).\nRepository & documentation: https://github.com/ZHdK-ICST/icst-dsplib-max"
 				}
 			}
@@ -209,6 +257,18 @@
 				"patchline": {
 					"destination": [ "obj-13", 0 ],
 					"source": [ "obj-11", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-13", 0 ],
+					"source": [ "obj-15", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-13", 0 ],
+					"source": [ "obj-17", 0 ]
 				}
 			}
 		],

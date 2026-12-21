@@ -1,0 +1,211 @@
+/// @file
+/// @ingroup    icst_dsplib
+/// @copyright  Copyright (c) 2026, Zurich University of the Arts, Stefano Papetti.
+/// @license    BSD 2-Clause License (see LICENSE).
+
+#include "c74_min_unittest.h"
+#include "icst_lpc_analyze_tilde.cpp"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+namespace {
+
+void ensure_class_registered()
+{
+    static const bool registered = []() {
+        ext_main(nullptr);
+        return true;
+    }();
+    (void)registered;
+}
+
+std::vector<double> make_resonant_vowel(size_t total, double sr)
+{
+    // Glottal-like sawtooth excitation at 140 Hz filtered by two vowel-like formants (700 Hz, 1800 Hz)
+    std::vector<double> sig(total, 0.0);
+    const double f0 = 140.0;
+    const double w1 = k_two_pi * 700.0 / sr;
+    const double r1 = 0.94;
+    const double w2 = k_two_pi * 1800.0 / sr;
+    const double r2 = 0.92;
+
+    double y1a = 0.0, y1b = 0.0;
+    double y2a = 0.0, y2b = 0.0;
+    double phase = 0.0;
+    const double inc = f0 / sr;
+
+    for (size_t i = 0; i < total; ++i) {
+        const double exc = 2.0 * phase - 1.0;
+        phase += inc;
+        if (phase >= 1.0) {
+            phase -= 1.0;
+        }
+        const double y1 = 0.12 * exc + 2.0 * r1 * std::cos(w1) * y1a - (r1 * r1) * y1b;
+        y1b = y1a;
+        y1a = y1;
+
+        const double y2 = y1 + 2.0 * r2 * std::cos(w2) * y2a - (r2 * r2) * y2b;
+        y2b = y2a;
+        y2a = y2;
+
+        sig[i] = std::clamp(0.15 * y2, -0.9, 0.9);
+    }
+    return sig;
+}
+
+std::vector<double> process_blocks(icst_lpc_analyze& obj, const std::vector<double>& sig_in, size_t block_size)
+{
+    std::vector<double> out(sig_in.size(), 0.0);
+    std::vector<double> in_buf(block_size, 0.0);
+    std::vector<double> out_buf(block_size, 0.0);
+
+    size_t offset = 0;
+    while (offset < sig_in.size()) {
+        const size_t n = std::min(block_size, sig_in.size() - offset);
+        std::copy_n(sig_in.data() + offset, n, in_buf.data());
+
+        double* in_ptrs[1]  = { in_buf.data() };
+        double* out_ptrs[1] = { out_buf.data() };
+
+        audio_bundle input(in_ptrs, 1, static_cast<long>(n));
+        audio_bundle output(out_ptrs, 1, static_cast<long>(n));
+        obj(input, output);
+
+        std::copy_n(out_buf.data(), n, out.data() + offset);
+        offset += n;
+    }
+    return out;
+}
+
+bool all_finite(const std::vector<double>& v)
+{
+    for (double x : v) {
+        if (!std::isfinite(x)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+double rms_range(const std::vector<double>& v, size_t start)
+{
+    if (start >= v.size()) {
+        return 0.0;
+    }
+    double sum = 0.0;
+    const size_t count = v.size() - start;
+    for (size_t i = start; i < v.size(); ++i) {
+        sum += v[i] * v[i];
+    }
+    return std::sqrt(sum / static_cast<double>(count));
+}
+
+} // namespace
+
+SCENARIO("icst_lpc_analyze~ extracts valid LSF and lattice models plus residual")
+{
+    ensure_class_registered();
+
+    GIVEN("an icst_lpc_analyze~ instance at 48 kHz")
+    {
+        test_wrapper<icst_lpc_analyze> an_instance;
+        icst_lpc_analyze&              obj = an_instance;
+        obj.dspsetup({ 48000.0, 64 });
+
+        WHEN("configured with odd or out-of-range orders")
+        {
+            obj.m_order = 15;
+            REQUIRE(obj.current_order() == 14);
+            obj.m_order = 2;
+            REQUIRE(obj.current_order() == 4);
+            obj.m_order = 99;
+            REQUIRE(obj.current_order() == 64);
+            obj.m_order = 16;
+            REQUIRE(obj.current_order() == 16);
+        }
+
+        WHEN("analyzing a resonant vocal-like signal in LSF and lattice modes")
+        {
+            const auto sig = make_resonant_vowel(4096, 48000.0);
+
+            obj.m_mode = symbol("lsf");
+            REQUIRE(obj.mode_index() == 0);
+            const auto res_lsf = process_blocks(obj, sig, 64);
+            const auto pkt_lsf = obj.last_packet();
+
+            REQUIRE(all_finite(res_lsf));
+            REQUIRE(rms_range(res_lsf, 1024) > 0.1);
+            REQUIRE(pkt_lsf.size() == 17);
+            REQUIRE(pkt_lsf[0] > 1e-4);
+            for (size_t i = 1; i < pkt_lsf.size(); ++i) {
+                REQUIRE(pkt_lsf[i] > 0.0);
+                REQUIRE(pkt_lsf[i] < 0.5);
+                if (i > 1) {
+                    REQUIRE(pkt_lsf[i] > pkt_lsf[i - 1]);
+                }
+            }
+
+            // Switch to lattice via Max "symbol lattice" convention and int index
+            obj.m_mode.set({ atom(1) });
+            REQUIRE(obj.mode_index() == 1);
+            obj.m_mode.set({ symbol("symbol"), symbol("lsf") });
+            REQUIRE(obj.mode_index() == 0);
+            obj.m_mode.set({ symbol("symbol"), symbol("lattice") });
+            REQUIRE(obj.mode_index() == 1);
+            const auto res_lat = process_blocks(obj, sig, 64);
+            const auto pkt_lat = obj.last_packet();
+
+            REQUIRE(all_finite(res_lat));
+            REQUIRE(rms_range(res_lat, 1024) > 0.1);
+            REQUIRE(pkt_lat.size() == 17);
+            REQUIRE(pkt_lat[0] > 1e-4);
+            bool any_nonzero_k = false;
+            for (size_t i = 1; i < pkt_lat.size(); ++i) {
+                REQUIRE(std::abs(pkt_lat[i]) <= 0.995);
+                if (std::abs(pkt_lat[i]) > 1e-3) {
+                    any_nonzero_k = true;
+                }
+            }
+            REQUIRE(any_nonzero_k);
+        }
+
+        WHEN("fed silence and constant DC")
+        {
+            std::vector<double> silence(2048, 0.0);
+            const auto res_sil = process_blocks(obj, silence, 64);
+            const auto pkt_sil = obj.last_packet();
+            REQUIRE(all_finite(res_sil));
+            REQUIRE(rms_range(res_sil, 1024) == Approx(0.0).margin(1e-9));
+            REQUIRE(pkt_sil.size() == 17);
+            REQUIRE(pkt_sil[0] == Approx(0.0).margin(1e-9));
+
+            std::vector<double> dc(2048, 0.5);
+            const auto res_dc = process_blocks(obj, dc, 64);
+            const auto pkt_dc = obj.last_packet();
+            REQUIRE(all_finite(res_dc));
+            REQUIRE(pkt_dc.size() == 17);
+            REQUIRE(pkt_dc[0] == Approx(0.0).margin(1e-9));
+            for (size_t i = 1; i < pkt_dc.size(); ++i) {
+                REQUIRE(pkt_dc[i] > 0.0);
+                REQUIRE(pkt_dc[i] < 0.5);
+            }
+        }
+
+        WHEN("clear and dspsetup sample-rate changes occur")
+        {
+            const auto sig = make_resonant_vowel(2048, 48000.0);
+            process_blocks(obj, sig, 64);
+            obj.clear();
+            obj.dspsetup({ 96000.0, 128 });
+
+            const auto sig96 = make_resonant_vowel(4096, 96000.0);
+            const auto res96 = process_blocks(obj, sig96, 128);
+            const auto pkt96 = obj.last_packet();
+            REQUIRE(all_finite(res96));
+            REQUIRE(pkt96.size() == 17);
+            REQUIRE(pkt96[0] > 1e-4);
+        }
+    }
+}

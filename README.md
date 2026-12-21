@@ -10,6 +10,8 @@ Max 8/9 externals wrapping [ZHdK-ICST/icst-dsplib](https://github.com/ZHdK-ICST/
 | **`icst_vdelay~`** | `icstdsp::VarDelay` | Fractional 1st-order allpass delay line with smooth block gliding, for sub-sample / sub-millisecond static tuning (tuned comb) and continuous modulation (chorus, vibrato, Doppler). |
 | **`icst_f0~`** | `icstdsp::AudioAnalysis::fundamental` | Real-time pitch and uncalibrated per-method tonality tracker supporting four autocorrelation-based estimators (`yin` default, `cs_biased`, `mcleod`, `cs`). |
 | **`icst_hilbert~`** | `icstdsp::Hilbert` | Wideband 90-degree phase-splitting Hilbert transformer (< 0.017 deg quadrature error, ~76 dB image rejection, Max-compatible `I`/`Q` polarity) for SSB frequency shifting and pseudo-stereo. |
+| **`icst_lpc_analyze~`** | `icstdsp::AudioAnalysis` (`lpdurbin`, `lpanalyze`, `lpctolsf`) | Real-time LPC analyzer extracting spectral envelope models as Line Spectral Frequencies (LSF, in `(0, 0.5)` fs) or lattice reflection coefficients, plus the normalized prediction residual. |
+| **`icst_lpc_synth~`** | `icstdsp::AudioAnalysis` (`lpssynth`, `lplsynth`) | Real-time all-pole LPC resynthesizer with smooth block-gliding LSF or lattice interpolation, stability clamping, and envelope freeze for cross-synthesis and vocal morphing. |
 
 All externals print a once-per-class version banner on first load, support `@verbose 1` for control-thread parameter/DSP logging, and respond to the `status` message with a one-line state summary in the Max Console.
 
