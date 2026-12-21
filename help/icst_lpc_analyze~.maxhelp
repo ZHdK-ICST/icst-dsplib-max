@@ -9,7 +9,7 @@
 			"modernui": 1
 		},
 		"classnamespace": "box",
-		"rect": [ 70.0, 50.0, 960.0, 740.0 ],
+		"rect": [ 60.0, 40.0, 980.0, 790.0 ],
 		"bglocked": 0,
 		"openinpresentation": 0,
 		"default_fontsize": 12.0,
@@ -41,8 +41,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 24.0, 48.0, 910.0, 33.0 ],
-					"text": "Real-time Linear Predictive Coding (LPC) analyzer extracting spectral envelope models as Line Spectral Frequencies (LSF, in (0, 0.5)) or lattice reflection coefficients, plus the prediction residual.\nOptional args: order (even, default 16, [4..64]), framesize (default 1024, [128..8192]), hopsize (default 256, [32..framesize]). Outlet 1: residual signal; Outlet 2: [gain, c0..c_{order-1}]."
+					"patching_rect": [ 24.0, 48.0, 930.0, 33.0 ],
+					"text": "Source-Filter LPC Analyzer: splits audio into (1) Residual excitation signal (flattened/whitened source) and (2) Spectral Envelope model [gain, c0..c_{order-1}] (vocal tract filter).\nOptional args: order (even, default 16, [4..64]), framesize (default 1024), hopsize (default 256). Feed Residual -> synth for round-trip, or Saw~/Noise~ -> synth for cross-synthesis."
 				}
 			},
 			{
@@ -53,7 +53,7 @@
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [ 24.0, 94.0, 260.0, 20.0 ],
-					"text": "1. Audio Source (click a clip to loop)"
+					"text": "1. Input Audio (click a clip to loop)"
 				}
 			},
 			{
@@ -118,8 +118,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 310.0, 94.0, 320.0, 20.0 ],
-					"text": "2. Model Representation & Diagnostics"
+					"patching_rect": [ 310.0, 94.0, 380.0, 20.0 ],
+					"text": "2. Model Representation (LSF vs. Lattice) & Diagnostics"
 				}
 			},
 			{
@@ -294,8 +294,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 410.0, 364.0, 350.0, 20.0 ],
-					"text": "Live model coefficients (LSF: 0..0.5 fs | Lattice: -1..+1)"
+					"patching_rect": [ 410.0, 364.0, 380.0, 20.0 ],
+					"text": "Extracted filter envelope (LSF: 0..0.5 fs | Lattice: -1..+1)"
 				}
 			},
 			{
@@ -305,8 +305,8 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 24.0, 396.0, 440.0, 20.0 ],
-					"text": "3. Round-Trip & Cross-Synthesis Audition (via icst_lpc_synth~)"
+					"patching_rect": [ 24.0, 396.0, 560.0, 20.0 ],
+					"text": "3. Excitation Source -> icst_lpc_synth~ (Round-Trip vs. Fixed/Tracked Vocoder vs. Whisper)"
 				}
 			},
 			{
@@ -330,10 +330,10 @@
 					"numoutlets": 3,
 					"outlettype": [ "", "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 450.0, 420.0, 24.0 ],
+					"patching_rect": [ 24.0, 450.0, 440.0, 24.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_enum": [ "1. Residual (Round-trip)", "2. Saw~ (Cross-synth)", "3. Noise~ (Whisper)" ],
+							"parameter_enum": [ "1. Residual (Round-trip)", "2. Saw~ (Vocoder)", "3. Noise~ (Whisper)" ],
 							"parameter_initial": [ 0.0 ],
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Excitation Source",
@@ -365,7 +365,7 @@
 					"numoutlets": 2,
 					"outlettype": [ "", "float" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 460.0, 434.0, 56.0, 48.0 ],
+					"patching_rect": [ 480.0, 434.0, 56.0, 48.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
 							"parameter_initial": [ 110.0 ],
@@ -383,12 +383,66 @@
 			},
 			{
 				"box": {
+					"id": "obj-36",
+					"maxclass": "toggle",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [ "int" ],
+					"parameter_enable": 0,
+					"patching_rect": [ 550.0, 434.0, 24.0, 24.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-37",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 578.0, 436.0, 160.0, 20.0 ],
+					"text": "Follow Pitch (icst_f0~)"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-38",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [ "", "" ],
+					"patching_rect": [ 760.0, 250.0, 110.0, 22.0 ],
+					"text": "icst_f0~ 1024 256"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-39",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 760.0, 286.0, 112.0, 22.0 ],
+					"text": "if $f1 > 40. then $f1"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-40",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 550.0, 464.0, 54.0, 22.0 ],
+					"text": "gate 1 0"
+				}
+			},
+			{
+				"box": {
 					"id": "obj-25",
 					"maxclass": "newobj",
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 460.0, 488.0, 62.0, 22.0 ],
+					"patching_rect": [ 480.0, 496.0, 62.0, 22.0 ],
 					"text": "saw~ 110."
 				}
 			},
@@ -399,7 +453,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 460.0, 514.0, 42.0, 22.0 ],
+					"patching_rect": [ 480.0, 524.0, 42.0, 22.0 ],
 					"text": "*~ 0.7"
 				}
 			},
@@ -410,7 +464,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 535.0, 488.0, 46.0, 22.0 ],
+					"patching_rect": [ 625.0, 496.0, 46.0, 22.0 ],
 					"text": "noise~"
 				}
 			},
@@ -421,7 +475,7 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 535.0, 514.0, 42.0, 22.0 ],
+					"patching_rect": [ 625.0, 524.0, 42.0, 22.0 ],
 					"text": "*~ 0.7"
 				}
 			},
@@ -444,7 +498,7 @@
 					"numoutlets": 1,
 					"outlettype": [ "int" ],
 					"parameter_enable": 0,
-					"patching_rect": [ 610.0, 450.0, 24.0, 24.0 ]
+					"patching_rect": [ 710.0, 496.0, 24.0, 24.0 ]
 				}
 			},
 			{
@@ -453,7 +507,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 638.0, 452.0, 180.0, 20.0 ],
+					"patching_rect": [ 738.0, 498.0, 180.0, 20.0 ],
 					"text": "Freeze spectral envelope"
 				}
 			},
@@ -464,7 +518,7 @@
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 610.0, 482.0, 88.0, 22.0 ],
+					"patching_rect": [ 710.0, 526.0, 88.0, 22.0 ],
 					"text": "prepend freeze"
 				}
 			},
@@ -475,8 +529,89 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 24.0, 594.0, 120.0, 22.0 ],
+					"patching_rect": [ 24.0, 588.0, 120.0, 22.0 ],
 					"text": "icst_lpc_synth~ 16"
+				}
+			},
+			{
+				"box": {
+					"fontface": 1,
+					"id": "obj-41",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 340.0, 588.0, 440.0, 20.0 ],
+					"text": "4. Monitor Selector (compare Resynthesis vs. Original vs. Raw Residual)"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-42",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 340.0, 612.0, 70.0, 22.0 ],
+					"text": "loadmess 0"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-43",
+					"maxclass": "live.tab",
+					"num_lines_patching": 1,
+					"num_lines_presentation": 1,
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [ "", "", "float" ],
+					"parameter_enable": 1,
+					"patching_rect": [ 340.0, 638.0, 490.0, 24.0 ],
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_enum": [ "1. Resynthesized Output", "2. Original Input", "3. Raw Residual (before synth)" ],
+							"parameter_initial": [ 0.0 ],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Monitor",
+							"parameter_mmax": 2,
+							"parameter_shortname": "Monitor",
+							"parameter_type": 2,
+							"parameter_unitstyle": 9
+						}
+					},
+					"varname": "monitor_tab"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-44",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "int" ],
+					"patching_rect": [ 340.0, 668.0, 29.5, 22.0 ],
+					"text": "+ 1"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-45",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 190.0, 588.0, 46.0, 22.0 ],
+					"text": "*~ 0.15"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-46",
+					"maxclass": "newobj",
+					"numinlets": 4,
+					"numoutlets": 1,
+					"outlettype": [ "signal" ],
+					"patching_rect": [ 24.0, 668.0, 260.0, 22.0 ],
+					"text": "selector~ 3 1"
 				}
 			},
 			{
@@ -489,7 +624,7 @@
 					"orientation": 1,
 					"outlettype": [ "signal", "signal", "", "float", "list" ],
 					"parameter_enable": 1,
-					"patching_rect": [ 24.0, 640.0, 150.0, 47.0 ],
+					"patching_rect": [ 24.0, 712.0, 150.0, 47.0 ],
 					"saved_attribute_attributes": {
 						"valueof": {
 							"parameter_initial": [ -6.0 ],
@@ -511,7 +646,7 @@
 					"maxclass": "ezdac~",
 					"numinlets": 2,
 					"numoutlets": 0,
-					"patching_rect": [ 200.0, 640.0, 45.0, 45.0 ]
+					"patching_rect": [ 200.0, 712.0, 45.0, 45.0 ]
 				}
 			}
 		],
@@ -519,6 +654,18 @@
 			{
 				"patchline": {
 					"destination": [ "obj-14", 0 ],
+					"source": [ "obj-4", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-38", 0 ],
+					"source": [ "obj-4", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-46", 2 ],
 					"source": [ "obj-4", 0 ]
 				}
 			},
@@ -602,6 +749,18 @@
 			},
 			{
 				"patchline": {
+					"destination": [ "obj-45", 0 ],
+					"source": [ "obj-14", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-46", 3 ],
+					"source": [ "obj-45", 0 ]
+				}
+			},
+			{
+				"patchline": {
 					"destination": [ "obj-22", 0 ],
 					"source": [ "obj-21", 0 ]
 				}
@@ -622,6 +781,30 @@
 				"patchline": {
 					"destination": [ "obj-25", 0 ],
 					"source": [ "obj-24", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-39", 0 ],
+					"source": [ "obj-38", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-40", 1 ],
+					"source": [ "obj-39", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-40", 0 ],
+					"source": [ "obj-36", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-25", 0 ],
+					"source": [ "obj-40", 0 ]
 				}
 			},
 			{
@@ -668,14 +851,38 @@
 			},
 			{
 				"patchline": {
-					"destination": [ "obj-34", 0 ],
+					"destination": [ "obj-46", 1 ],
 					"source": [ "obj-33", 0 ]
 				}
 			},
 			{
 				"patchline": {
+					"destination": [ "obj-43", 0 ],
+					"source": [ "obj-42", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-44", 0 ],
+					"source": [ "obj-43", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-46", 0 ],
+					"source": [ "obj-44", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-34", 0 ],
+					"source": [ "obj-46", 0 ]
+				}
+			},
+			{
+				"patchline": {
 					"destination": [ "obj-34", 1 ],
-					"source": [ "obj-33", 0 ]
+					"source": [ "obj-46", 0 ]
 				}
 			},
 			{

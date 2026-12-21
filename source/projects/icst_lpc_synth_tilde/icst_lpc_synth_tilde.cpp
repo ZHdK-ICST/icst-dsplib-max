@@ -30,12 +30,25 @@ constexpr int k_mode_lsf     = 0;
 constexpr int k_mode_lattice = 1;
 
 // icstdsp::AudioAnalysis::lpctolsf / lpssynth use normalized frequency in (0.0, 0.5) (fractions of fs).
-constexpr double k_lsf_min     = 0.0005;
-constexpr double k_lsf_max     = 0.4995;
-constexpr double k_lsf_min_sep = 0.0005;
-constexpr double k_k_limit     = 0.995;
-constexpr double k_max_gain    = 4.0;
-constexpr float  k_safety_peak = 100.0f;
+constexpr double k_lsf_min          = 0.004;
+constexpr double k_lsf_max          = 0.496;
+constexpr double k_lsf_base_min_sep = 0.0045;
+constexpr double k_k_limit          = 0.995;
+constexpr double k_max_gain         = 4.0;
+constexpr float  k_safety_peak      = 100.0f;
+
+double soft_limit_output(double x)
+{
+    constexpr double k_knee = 0.95;
+    constexpr double k_head = 0.05; // asymptotic ceiling at 1.0 (0 dBFS)
+    const double ax = std::abs(x);
+    if (ax <= k_knee) {
+        return x;
+    }
+    const double excess = (ax - k_knee) / k_head;
+    const double limited = k_knee + k_head * std::tanh(excess);
+    return (x >= 0.0) ? limited : -limited;
+}
 
 int sanitize_even_order(int order)
 {
@@ -55,7 +68,8 @@ void fill_neutral_lsf(std::vector<float>& dst, int order)
 
 void sanitize_lsf_coeffs(std::array<double, k_max_order>& coeffs, int order)
 {
-    const double denom = static_cast<double>(order + 1);
+    const double denom   = static_cast<double>(order + 1);
+    const double min_sep = std::min(k_lsf_base_min_sep, 0.40 / static_cast<double>(order));
     for (int i = 0; i < order; ++i) {
         double v = coeffs[static_cast<size_t>(i)];
         if (!std::isfinite(v)) {
@@ -66,9 +80,9 @@ void sanitize_lsf_coeffs(std::array<double, k_max_order>& coeffs, int order)
 
     std::sort(coeffs.begin(), coeffs.begin() + order);
 
-    // Forward pass: enforce strict ascending separation
+    // Forward pass: enforce strict ascending separation to prevent runaway resonance
     for (int i = 1; i < order; ++i) {
-        const double min_allowed = coeffs[static_cast<size_t>(i - 1)] + k_lsf_min_sep;
+        const double min_allowed = coeffs[static_cast<size_t>(i - 1)] + min_sep;
         if (coeffs[static_cast<size_t>(i)] < min_allowed) {
             coeffs[static_cast<size_t>(i)] = min_allowed;
         }
@@ -78,7 +92,7 @@ void sanitize_lsf_coeffs(std::array<double, k_max_order>& coeffs, int order)
     if (coeffs[static_cast<size_t>(order - 1)] > k_lsf_max) {
         coeffs[static_cast<size_t>(order - 1)] = k_lsf_max;
         for (int i = order - 2; i >= 0; --i) {
-            const double max_allowed = coeffs[static_cast<size_t>(i + 1)] - k_lsf_min_sep;
+            const double max_allowed = coeffs[static_cast<size_t>(i + 1)] - min_sep;
             if (coeffs[static_cast<size_t>(i)] > max_allowed) {
                 coeffs[static_cast<size_t>(i)] = max_allowed;
             }
@@ -539,7 +553,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
             }
             else {
                 for (long i = 0; i < chunk; ++i) {
-                    out_sig[processed + i] = static_cast<double>(st.scratch[static_cast<size_t>(i)]);
+                    out_sig[processed + i] = soft_limit_output(static_cast<double>(st.scratch[static_cast<size_t>(i)]));
                 }
             }
 

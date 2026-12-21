@@ -297,10 +297,10 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
             REQUIRE(san_lsf.size() == 16);
             for (size_t i = 0; i < san_lsf.size(); ++i) {
                 REQUIRE(std::isfinite(san_lsf[i]));
-                REQUIRE(san_lsf[i] >= 0.0005 - 1e-9);
-                REQUIRE(san_lsf[i] <= 0.4995 + 1e-9);
+                REQUIRE(san_lsf[i] >= 0.004 - 1e-9);
+                REQUIRE(san_lsf[i] <= 0.496 + 1e-9);
                 if (i > 0) {
-                    REQUIRE(san_lsf[i] > san_lsf[i - 1]);
+                    REQUIRE(san_lsf[i] >= san_lsf[i - 1] + 0.0045 - 1e-9);
                 }
             }
             const auto out_bad_lsf = process_blocks(obj, make_white_noise(4096), 64);
@@ -330,6 +330,47 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
             }
             const auto out_bad_lat = process_blocks(obj, make_white_noise(4096), 64);
             REQUIRE(all_finite_bounded(out_bad_lat, 100.0));
+        }
+
+        WHEN("linearly morphing between two distinct vocal LSF snapshots (t = 0.0 .. 1.0) and closely spaced LSFs")
+        {
+            const auto vowel_a = make_resonant_vowel(4096, 48000.0, 730.0, 1090.0);
+            const auto vowel_i = make_resonant_vowel(4096, 48000.0, 300.0, 2250.0);
+            const auto model_a = analyze_offline(vowel_a, 16);
+            const auto model_i = analyze_offline(vowel_i, 16);
+
+            obj.m_mode   = symbol("lsf");
+            obj.m_freeze = false;
+
+            const auto saw = make_sawtooth(256, 120.0, 48000.0);
+            for (int step = 0; step <= 20; ++step) {
+                const double t = static_cast<double>(step) / 20.0;
+                atoms morphed;
+                morphed.reserve(17);
+                for (size_t k = 0; k < 17; ++k) {
+                    const double va = static_cast<double>(model_a.lsf_packet[k]);
+                    const double vi = static_cast<double>(model_i.lsf_packet[k]);
+                    morphed.push_back(va * (1.0 - t) + vi * t);
+                }
+                obj.list_msg(morphed, 1);
+                const auto out = process_blocks(obj, saw, 64);
+                REQUIRE(all_finite_bounded(out, 1.0));
+                REQUIRE(rms_range(out, 64) > 0.005);
+            }
+
+            // Closely spaced LSF pairs (0.0002 apart) must be sanitized and stay bounded below 0 dBFS
+            atoms tight_lsf;
+            tight_lsf.push_back(0.25);
+            for (int i = 0; i < 16; ++i) {
+                tight_lsf.push_back(0.01 + 0.0002 * static_cast<double>(i));
+            }
+            obj.list_msg(tight_lsf, 1);
+            const auto san = obj.last_accepted_coeffs();
+            for (size_t i = 1; i < san.size(); ++i) {
+                REQUIRE(san[i] - san[i - 1] >= 0.0045 - 1e-9);
+            }
+            const auto out_tight = process_blocks(obj, make_sawtooth(2048, 110.0, 48000.0), 64);
+            REQUIRE(all_finite_bounded(out_tight, 1.0));
         }
 
         WHEN("clear and dspsetup sample-rate changes occur")
