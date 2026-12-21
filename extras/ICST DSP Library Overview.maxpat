@@ -1,0 +1,217 @@
+{
+	"patcher": {
+		"fileversion": 1,
+		"appversion": {
+			"major": 9,
+			"minor": 0,
+			"revision": 0,
+			"architecture": "arm64",
+			"modernui": 1
+		},
+		"classnamespace": "box",
+		"rect": [ 100.0, 80.0, 840.0, 420.0 ],
+		"bglocked": 0,
+		"openinpresentation": 0,
+		"default_fontsize": 12.0,
+		"default_fontface": 0,
+		"default_fontname": "Arial",
+		"gridonopen": 1,
+		"gridsize": [ 15.0, 15.0 ],
+		"gridsnaponopen": 1,
+		"objectsnaponopen": 1,
+		"statusbarvisible": 2,
+		"toolbarvisible": 1,
+		"boxes": [
+			{
+				"box": {
+					"fontface": 1,
+					"fontsize": 24.0,
+					"id": "obj-1",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 28.0, 20.0, 460.0, 33.0 ],
+					"text": "ICST DSP Library for Max"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-2",
+					"linecount": 2,
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 28.0, 56.0, 780.0, 33.0 ],
+					"text": "Max 8/9 externals wrapping ZHdK-ICST/icst-dsplib (v1.3.2) via Cycling '74 min-api.\nClick any launcher button below to open that external's interactive .maxhelp patch."
+				}
+			},
+			{
+				"box": {
+					"fontface": 1,
+					"id": "obj-3",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 28.0, 108.0, 180.0, 20.0 ],
+					"text": "External Help Patch"
+				}
+			},
+			{
+				"box": {
+					"fontface": 1,
+					"id": "obj-4",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 240.0, 108.0, 560.0, 20.0 ],
+					"text": "Description & Musical Applications"
+				}
+			},
+			{
+				"box": {
+					"bgcolor": [ 0.15, 0.38, 0.62, 1.0 ],
+					"fontface": 1,
+					"id": "obj-5",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 140.0, 192.0, 22.0 ],
+					"text": "load icst_vdelay~.maxhelp",
+					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-6",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 240.0, 141.0, 570.0, 20.0 ],
+					"text": "icst_vdelay~ — Fractional allpass delay with smooth gliding (chorus, vibrato, Doppler, tuned comb)."
+				}
+			},
+			{
+				"box": {
+					"bgcolor": [ 0.15, 0.38, 0.62, 1.0 ],
+					"fontface": 1,
+					"id": "obj-7",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 182.0, 192.0, 22.0 ],
+					"text": "load icst_delay~.maxhelp",
+					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-8",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 240.0, 183.0, 570.0, 20.0 ],
+					"text": "icst_delay~ — Integer-sample delay with clickless, Doppler-free 3-stage switching (configurable zlevel)."
+				}
+			},
+			{
+				"box": {
+					"bgcolor": [ 0.15, 0.38, 0.62, 1.0 ],
+					"fontface": 1,
+					"id": "obj-9",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 224.0, 192.0, 22.0 ],
+					"text": "load icst_f0~.maxhelp",
+					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-10",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 240.0, 225.0, 570.0, 20.0 ],
+					"text": "icst_f0~ — Real-time pitch & tonality tracker (yin, cs_biased, mcleod, cs autocorrelation methods)."
+				}
+			},
+			{
+				"box": {
+					"bgcolor": [ 0.15, 0.38, 0.62, 1.0 ],
+					"fontface": 1,
+					"id": "obj-11",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 266.0, 192.0, 22.0 ],
+					"text": "load icst_hilbert~.maxhelp",
+					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-12",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 240.0, 267.0, 570.0, 20.0 ],
+					"text": "icst_hilbert~ — Wideband 90-deg Hilbert phase splitter (~76 dB SSB rejection, pseudo-stereo)."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-13",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 320.0, 55.0, 22.0 ],
+					"text": "pcontrol"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-14",
+					"linecount": 2,
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 28.0, 362.0, 780.0, 33.0 ],
+					"text": "Shared diagnostics: all externals support @verbose 1 (control-thread logging) and the status message (one-line DSP summary).\nRepository & documentation: https://github.com/ZHdK-ICST/icst-dsplib-max"
+				}
+			}
+		],
+		"lines": [
+			{
+				"patchline": {
+					"destination": [ "obj-13", 0 ],
+					"source": [ "obj-5", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-13", 0 ],
+					"source": [ "obj-7", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-13", 0 ],
+					"source": [ "obj-9", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-13", 0 ],
+					"source": [ "obj-11", 0 ]
+				}
+			}
+		],
+		"autosave": 0
+	}
+}
