@@ -1,7 +1,7 @@
 {
 	"name": "icst-dsplib",
 	"displayname": "ICST DSP Library",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"author": "ICST, Zurich University of the Arts",
 	"description": "Max externals wrapping the ICST DSP Library (icst-dsplib).",
 	"homepatcher": "",

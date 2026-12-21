@@ -9,7 +9,7 @@
 			"modernui": 1
 		},
 		"classnamespace": "box",
-		"rect": [ 100.0, 80.0, 860.0, 500.0 ],
+		"rect": [ 100.0, 80.0, 860.0, 540.0 ],
 		"bglocked": 0,
 		"openinpresentation": 0,
 		"default_fontsize": 12.0,
@@ -42,7 +42,7 @@
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [ 28.0, 56.0, 800.0, 33.0 ],
-					"text": "Max 8/9 externals wrapping ZHdK-ICST/icst-dsplib (v1.3.2) via Cycling '74 min-api.\nClick any launcher button below to open that external's interactive .maxhelp patch."
+					"text": "Max 8/9 externals (v0.2.0) wrapping ZHdK-ICST/icst-dsplib (v1.3.2) via Cycling '74 min-api.\nClick any launcher button below to open that external's interactive .maxhelp patch."
 				}
 			},
 			{
@@ -213,12 +213,36 @@
 			},
 			{
 				"box": {
+					"bgcolor": [ 0.15, 0.38, 0.62, 1.0 ],
+					"fontface": 1,
+					"id": "obj-19",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 28.0, 392.0, 215.0, 22.0 ],
+					"text": "load icst_nlms~.maxhelp",
+					"textcolor": [ 0.98, 0.98, 0.98, 1.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-20",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 260.0, 393.0, 570.0, 20.0 ],
+					"text": "icst_nlms~ — Adaptive FIR NLMS filter (up to 1024 taps) for SysID, interference cancellation & ALE."
+				}
+			},
+			{
+				"box": {
 					"id": "obj-13",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [ "" ],
-					"patching_rect": [ 28.0, 404.0, 55.0, 22.0 ],
+					"patching_rect": [ 28.0, 444.0, 55.0, 22.0 ],
 					"text": "pcontrol"
 				}
 			},
@@ -229,7 +253,7 @@
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
-					"patching_rect": [ 28.0, 444.0, 800.0, 33.0 ],
+					"patching_rect": [ 28.0, 484.0, 800.0, 33.0 ],
 					"text": "Shared diagnostics: all externals support @verbose 1 (control-thread logging) and the status message (one-line DSP summary).\nRepository & documentation: https://github.com/ZHdK-ICST/icst-dsplib-max"
 				}
 			}
@@ -269,6 +293,12 @@
 				"patchline": {
 					"destination": [ "obj-13", 0 ],
 					"source": [ "obj-17", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-13", 0 ],
+					"source": [ "obj-19", 0 ]
 				}
 			}
 		],
