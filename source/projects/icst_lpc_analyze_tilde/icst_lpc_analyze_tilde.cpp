@@ -125,7 +125,6 @@ struct lpc_analyze_state {
     int                 write_pos { 0 };
     int                 hop_counter { 0 };
     double              current_gain { 0.0 };
-    double              rms_sq { 0.0 };
 };
 
 std::unique_ptr<lpc_analyze_state> create_analyze_state(int order, int framesize, size_t scratch_len)
@@ -164,7 +163,6 @@ std::unique_ptr<lpc_analyze_state> create_analyze_state(int order, int framesize
     st->write_pos    = 0;
     st->hop_counter  = 0;
     st->current_gain = 0.0;
-    st->rms_sq       = 0.0;
     return st;
 }
 
@@ -184,7 +182,7 @@ class icst_lpc_analyze : public object<icst_lpc_analyze>, public vector_operator
     MIN_RELATED     { "icst_lpc_synth~, icst_f0~" };
 
     inlet<>  m_in_sig   { this, "(signal) audio input" };
-    outlet<> m_out_res  { this, "(signal) LPC prediction residual (normalized excitation) signal", "signal" };
+    outlet<> m_out_res  { this, "(signal) LPC prediction residual (unnormalized excitation) signal", "signal" };
     outlet<> m_out_list { this, "(list) LPC model packet [gain, c0..c_{order-1}]" };
 
     icst_lpc_analyze()
@@ -514,12 +512,10 @@ class icst_lpc_analyze : public object<icst_lpc_analyze>, public vector_operator
 
         lpc_analyze_state& st     = *m_active_state;
         const double*      in_sig = input.samples(0);
-        const double       sr     = m_samplerate_hz.load(std::memory_order_acquire);
         const int          mode   = m_mode_val.load(std::memory_order_acquire);
         const int          n      = st.framesize;
         const int          p      = st.order;
         const int          hop    = std::clamp(m_hopsize_val.load(std::memory_order_acquire), k_min_hopsize, n);
-        const double       alpha  = 1.0 - std::exp(-1.0 / std::max(1.0, 0.002 * sr));
 
         long processed = 0;
         while (processed < num_frames) {
@@ -536,26 +532,14 @@ class icst_lpc_analyze : public object<icst_lpc_analyze>, public vector_operator
                 st.write_pos                                = (st.write_pos + 1) % n;
             }
 
-            // Compute LPC prediction residual using current predictor coefficients
+            // Compute true, unnormalized LPC prediction residual with continuous FIR state
             icstdsp::AudioAnalysis::lpanalyze(
                 st.scratch.data(), st.fir_state.data(), st.lpc_a.data(),
                 static_cast<int>(chunk), p, st.fir_work.data());
 
-            // Normalize residual to unit-RMS safely so round-trip and cross-synthesis match gain
             for (long i = 0; i < chunk; ++i) {
-                const float ef = st.scratch[static_cast<size_t>(i)];
-                const double e = std::isfinite(ef) ? static_cast<double>(ef) : 0.0;
-                st.rms_sq += alpha * (e * e - st.rms_sq);
-                if (st.rms_sq < 0.0) {
-                    st.rms_sq = 0.0;
-                }
-                if (st.current_gain <= 1e-6 && st.rms_sq <= 1e-10) {
-                    out_res[processed + i] = 0.0;
-                }
-                else {
-                    const double denom     = std::max({ st.current_gain, std::sqrt(st.rms_sq), 1e-4 });
-                    out_res[processed + i] = std::clamp(e / denom, -4.0, 4.0);
-                }
+                const float ef         = st.scratch[static_cast<size_t>(i)];
+                out_res[processed + i] = std::isfinite(ef) ? static_cast<double>(ef) : 0.0;
             }
 
             st.hop_counter += static_cast<int>(chunk);

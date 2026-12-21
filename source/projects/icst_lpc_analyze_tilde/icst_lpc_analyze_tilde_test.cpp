@@ -136,7 +136,8 @@ SCENARIO("icst_lpc_analyze~ extracts valid LSF and lattice models plus residual"
             const auto pkt_lsf = obj.last_packet();
 
             REQUIRE(all_finite(res_lsf));
-            REQUIRE(rms_range(res_lsf, 1024) > 0.1);
+            REQUIRE(rms_range(res_lsf, 1024) > 1e-4);
+            REQUIRE(rms_range(res_lsf, 1024) < 1.0);
             REQUIRE(pkt_lsf.size() == 17);
             REQUIRE(pkt_lsf[0] > 1e-4);
             for (size_t i = 1; i < pkt_lsf.size(); ++i) {
@@ -158,7 +159,8 @@ SCENARIO("icst_lpc_analyze~ extracts valid LSF and lattice models plus residual"
             const auto pkt_lat = obj.last_packet();
 
             REQUIRE(all_finite(res_lat));
-            REQUIRE(rms_range(res_lat, 1024) > 0.1);
+            REQUIRE(rms_range(res_lat, 1024) > 1e-4);
+            REQUIRE(rms_range(res_lat, 1024) < 1.0);
             REQUIRE(pkt_lat.size() == 17);
             REQUIRE(pkt_lat[0] > 1e-4);
             bool any_nonzero_k = false;
@@ -191,6 +193,42 @@ SCENARIO("icst_lpc_analyze~ extracts valid LSF and lattice models plus residual"
                 REQUIRE(pkt_dc[i] > 0.0);
                 REQUIRE(pkt_dc[i] < 0.5);
             }
+        }
+
+        WHEN("fed a bursty speech-like signal with quiet pauses and a sharp transient impulse")
+        {
+            obj.m_mode = symbol("lsf");
+            obj.dspsetup({ 48000.0, 64 });
+
+            const auto vowel = make_resonant_vowel(1024, 48000.0);
+            std::vector<double> bursty(3584, 0.0);
+            // [0..1023]: voiced vowel burst
+            std::copy(vowel.begin(), vowel.end(), bursty.begin());
+            // [1024..2047]: low-level speech pause floor (1e-4)
+            for (size_t i = 1024; i < 2048; ++i) {
+                bursty[i] = 1e-4 * std::sin(0.1 * static_cast<double>(i));
+            }
+            // [2048]: sharp transient impulse (+0.8)
+            bursty[2048] = 0.8;
+            // [2049..3583]: trailing silence
+
+            const auto res = process_blocks(obj, bursty, 64);
+            REQUIRE(all_finite(res));
+
+            // Pause must remain quiet (never blown up to full-scale noise)
+            double pause_sq = 0.0;
+            for (size_t i = 1536; i < 2048; ++i) {
+                pause_sq += res[i] * res[i];
+            }
+            const double pause_rms = std::sqrt(pause_sq / 512.0);
+            REQUIRE(pause_rms < 0.01);
+
+            // Sharp transient impulse must be preserved cleanly without runaway spikes
+            REQUIRE(res[2048] > 0.6);
+            REQUIRE(res[2048] < 1.0);
+
+            // Trailing silence decays cleanly
+            REQUIRE(rms_range(res, 2560) < 1e-4);
         }
 
         WHEN("clear and dspsetup sample-rate changes occur")

@@ -127,13 +127,13 @@ struct lpc_synth_state {
     std::vector<float>  scratch;
 };
 
-std::unique_ptr<lpc_synth_state> create_synth_state(int order, size_t scratch_len)
+std::unique_ptr<lpc_synth_state> create_synth_state(int order, size_t scratch_len, bool use_gain)
 {
     const int p = sanitize_even_order(order);
     auto st     = std::make_unique<lpc_synth_state>();
     st->order   = p;
     st->last_mode = -1;
-    st->gain_prev = 0.0;
+    st->gain_prev = use_gain ? 0.0 : 1.0;
     st->gain_curr = 0.0;
 
     st->lsf_c.assign(static_cast<size_t>(2 * p + 1), 0.0);
@@ -176,7 +176,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
         const double sr       = vector_operator<>::samplerate();
         const double valid_sr = (std::isfinite(sr) && sr > 0.0) ? sr : k_default_samplerate_hz;
         m_samplerate_hz.store(valid_sr, std::memory_order_release);
-        m_active_state = create_synth_state(k_default_order, k_min_scratch);
+        m_active_state = create_synth_state(k_default_order, k_min_scratch, true);
         icst_max::post_startup_banner<icst_lpc_synth>(cout, "icst_lpc_synth~");
     }
 
@@ -201,6 +201,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
     std::atomic<int>    m_order_val       { k_default_order };
     std::atomic<int>    m_mode_val        { k_mode_lsf };
     std::atomic<bool>   m_freeze_val      { false };
+    std::atomic<bool>   m_usegain_val     { true };
     std::atomic<bool>   m_verbose_enabled { false };
 
     std::mutex                       m_swap_mutex;
@@ -217,7 +218,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
     void schedule_state_reinit(int order)
     {
         const size_t vs = static_cast<size_t>(std::max<long>(64, m_vector_size.load(std::memory_order_acquire)));
-        auto next_state = create_synth_state(order, vs);
+        auto next_state = create_synth_state(order, vs, m_usegain_val.load(std::memory_order_acquire));
         std::unique_ptr<lpc_synth_state> to_delete;
         {
             std::lock_guard<std::mutex> lock(m_swap_mutex);
@@ -299,6 +300,23 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
                 m_freeze_val.store(val, std::memory_order_release);
                 icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_lpc_synth~",
                     "freeze = ", val ? 1 : 0);
+                return { val };
+            }
+        }
+    };
+
+    attribute<bool, threadsafe::yes> m_usegain {
+        this,
+        "usegain",
+        true,
+        description { "Apply packet gain to excitation (1 = enabled for saw~/noise~ cross-synthesis; 0 = unity gain 1.0 for unnormalized residual round-trip)." },
+        setter {
+            MIN_FUNCTION {
+                (void)inlet;
+                const bool val = args.empty() ? true : static_cast<bool>(args[0]);
+                m_usegain_val.store(val, std::memory_order_release);
+                icst_max::log_verbose(cout, m_verbose_enabled.load(std::memory_order_acquire), "icst_lpc_synth~",
+                    "usegain = ", val ? 1 : 0);
                 return { val };
             }
         }
@@ -410,6 +428,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
                 "order=", m_order_val.load(std::memory_order_acquire),
                 " | mode=", k_names[idx],
                 " | freeze=", m_freeze_val.load(std::memory_order_acquire) ? 1 : 0,
+                " | usegain=", m_usegain_val.load(std::memory_order_acquire) ? 1 : 0,
                 " | sr=", m_samplerate_hz.load(std::memory_order_acquire), " Hz",
                 " | vs=", m_vector_size.load(std::memory_order_acquire));
             return {};
@@ -434,7 +453,8 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
 
             auto fresh_state = create_synth_state(
                 m_order_val.load(std::memory_order_acquire),
-                static_cast<size_t>(vs));
+                static_cast<size_t>(vs),
+                m_usegain_val.load(std::memory_order_acquire));
             std::unique_ptr<lpc_synth_state> old_active;
             std::unique_ptr<lpc_synth_state> old_pending;
             std::unique_ptr<lpc_synth_state> old_retired;
@@ -481,7 +501,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
             std::fill(st.lat_c.begin(), st.lat_c.end(), 0.0);
             st.lsf_prev  = st.lsf_curr;
             st.lat_prev  = st.lat_curr;
-            st.gain_prev = st.gain_curr;
+            st.gain_prev = m_usegain_val.load(std::memory_order_acquire) ? st.gain_curr : 1.0;
             st.last_mode = mode;
         }
 
@@ -505,6 +525,8 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
         }
 
         const double* in_exc    = input.samples(0);
+        const bool    use_gain  = m_usegain_val.load(std::memory_order_acquire);
+        const double  g_target  = use_gain ? st.gain_curr : 1.0;
         const long    chunk_max = static_cast<long>(st.scratch.size());
         long          processed = 0;
 
@@ -513,7 +535,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
 
             // Copy excitation into scratch with smooth linear gain glide across chunk
             const double g_start = st.gain_prev;
-            const double g_end   = st.gain_curr;
+            const double g_end   = g_target;
             const double g_step  = (chunk > 1) ? (g_end - g_start) / static_cast<double>(chunk - 1) : 0.0;
             for (long i = 0; i < chunk; ++i) {
                 const double x = in_exc[processed + i];
@@ -534,7 +556,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
                     static_cast<int>(chunk), p, st.lat_work.data());
                 st.lat_prev = st.lat_curr;
             }
-            st.gain_prev = st.gain_curr;
+            st.gain_prev = g_end;
 
             // Safety check against NaN/Inf or runaway blowup
             bool unstable = false;

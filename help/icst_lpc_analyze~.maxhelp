@@ -599,8 +599,51 @@
 					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [ "signal" ],
-					"patching_rect": [ 190.0, 588.0, 46.0, 22.0 ],
-					"text": "*~ 0.15"
+					"patching_rect": [ 190.0, 588.0, 42.0, 22.0 ],
+					"text": "*~ 1."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-47",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [ "int" ],
+					"patching_rect": [ 710.0, 434.0, 32.0, 22.0 ],
+					"text": "> 0"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-48",
+					"maxclass": "toggle",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [ "int" ],
+					"parameter_enable": 0,
+					"patching_rect": [ 750.0, 434.0, 24.0, 24.0 ]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-49",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [ 778.0, 436.0, 195.0, 20.0 ],
+					"text": "@usegain (0=Res 1:1, 1=Saw/Noise)"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-50",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [ "" ],
+					"patching_rect": [ 750.0, 464.0, 96.0, 22.0 ],
+					"text": "prepend usegain"
 				}
 			},
 			{
@@ -769,6 +812,30 @@
 				"patchline": {
 					"destination": [ "obj-23", 0 ],
 					"source": [ "obj-22", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-47", 0 ],
+					"source": [ "obj-22", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-48", 0 ],
+					"source": [ "obj-47", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-50", 0 ],
+					"source": [ "obj-48", 0 ]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [ "obj-33", 0 ],
+					"source": [ "obj-50", 0 ]
 				}
 			},
 			{

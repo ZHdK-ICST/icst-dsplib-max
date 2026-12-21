@@ -113,7 +113,7 @@ std::vector<double> process_blocks(icst_lpc_synth& obj, const std::vector<double
 struct analysis_result {
     atoms               lsf_packet;
     atoms               lat_packet;
-    std::vector<double> norm_residual;
+    std::vector<double> raw_residual;
 };
 
 analysis_result analyze_offline(const std::vector<double>& sig, int order)
@@ -155,10 +155,9 @@ analysis_result analyze_offline(const std::vector<double>& sig, int order)
         out.lsf_packet.push_back(static_cast<double>(lsf[static_cast<size_t>(i)]));
         out.lat_packet.push_back(k[static_cast<size_t>(i)]);
     }
-    out.norm_residual.resize(static_cast<size_t>(n), 0.0);
-    const double inv_g = (gain > 1e-6) ? (1.0 / gain) : 0.0;
+    out.raw_residual.resize(static_cast<size_t>(n), 0.0);
     for (int i = 0; i < n; ++i) {
-        out.norm_residual[static_cast<size_t>(i)] = static_cast<double>(res_f[static_cast<size_t>(i)]) * inv_g;
+        out.raw_residual[static_cast<size_t>(i)] = static_cast<double>(res_f[static_cast<size_t>(i)]);
     }
     return out;
 }
@@ -198,29 +197,91 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
         icst_lpc_synth&              obj = an_instance;
         obj.dspsetup({ 48000.0, 64 });
 
-        WHEN("performing round-trip resynthesis in both LSF and lattice modes")
+        WHEN("performing round-trip resynthesis with unnormalized residual (@usegain 0) in LSF and lattice modes")
         {
             const auto target = make_resonant_vowel(4096, 48000.0, 700.0, 1800.0);
             const auto model  = analyze_offline(target, 16);
             const double target_rms = rms_range(target, 1024);
 
+            obj.m_usegain = false;
+
             // LSF mode
             obj.m_mode = symbol("lsf");
             obj.list_msg(model.lsf_packet, 1);
-            const auto out_lsf = process_blocks(obj, model.norm_residual, 64);
-            REQUIRE(all_finite_bounded(out_lsf, 10.0));
+            const auto out_lsf = process_blocks(obj, model.raw_residual, 64);
+            REQUIRE(all_finite_bounded(out_lsf, 1.0));
             const double lsf_rms = rms_range(out_lsf, 1024);
-            REQUIRE(lsf_rms > 0.3 * target_rms);
-            REQUIRE(lsf_rms < 3.0 * target_rms);
+            REQUIRE(lsf_rms > 0.7 * target_rms);
+            REQUIRE(lsf_rms < 1.3 * target_rms);
 
             // Lattice mode
             obj.m_mode = symbol("lattice");
             obj.list_msg(model.lat_packet, 1);
-            const auto out_lat = process_blocks(obj, model.norm_residual, 64);
-            REQUIRE(all_finite_bounded(out_lat, 10.0));
+            const auto out_lat = process_blocks(obj, model.raw_residual, 64);
+            REQUIRE(all_finite_bounded(out_lat, 1.0));
             const double lat_rms = rms_range(out_lat, 1024);
-            REQUIRE(lat_rms > 0.3 * target_rms);
-            REQUIRE(lat_rms < 3.0 * target_rms);
+            REQUIRE(lat_rms > 0.7 * target_rms);
+            REQUIRE(lat_rms < 1.3 * target_rms);
+
+            obj.m_usegain = true;
+        }
+
+        WHEN("round-tripping a bursty signal with silent pauses and sharp transient (@usegain 0)")
+        {
+            const auto vowel = make_resonant_vowel(2048, 48000.0, 700.0, 1800.0);
+            const auto model = analyze_offline(vowel, 16);
+
+            // Build bursty signal: vowel -> silent gap -> sharp +0.8 transient -> trailing silence
+            std::vector<double> bursty(4096, 0.0);
+            std::copy(vowel.begin(), vowel.end(), bursty.begin());
+            bursty[3072] = 0.8;
+
+            // Compute continuous unnormalized residual for bursty signal
+            std::vector<float> res_f(bursty.size(), 0.0f);
+            for (size_t i = 0; i < bursty.size(); ++i) {
+                res_f[i] = static_cast<float>(bursty[i]);
+            }
+            // Extract AR polynomial from vowel for lpanalyze
+            const int n_v = static_cast<int>(vowel.size());
+            std::vector<float> win_v(static_cast<size_t>(n_v), 0.0f);
+            for (int i = 0; i < n_v; ++i) {
+                const double w = 0.5 * (1.0 - std::cos(k_two_pi * static_cast<double>(i) / static_cast<double>(n_v - 1)));
+                win_v[static_cast<size_t>(i)] = static_cast<float>(vowel[static_cast<size_t>(i)] * w);
+            }
+            std::vector<float> acorr(17, 0.0f);
+            std::vector<double> a(17, 0.0);
+            std::vector<double> k(16, 0.0);
+            icstdsp::BlkDsp::bacorr(acorr.data(), win_v.data(), 17, n_v);
+            icstdsp::AudioAnalysis::lpdurbin(a.data(), k.data(), acorr.data(), 16);
+
+            std::vector<float> c_fir(16, 0.0f);
+            std::vector<float> fir_work(static_cast<size_t>(icstdsp::AudioAnalysis::lpanalyze_worksize(16)), 0.0f);
+            icstdsp::AudioAnalysis::lpanalyze(res_f.data(), c_fir.data(), a.data(), static_cast<int>(bursty.size()), 16, fir_work.data());
+
+            std::vector<double> bursty_res(bursty.size(), 0.0);
+            for (size_t i = 0; i < bursty.size(); ++i) {
+                bursty_res[i] = static_cast<double>(res_f[i]);
+            }
+
+            obj.m_usegain = false;
+            obj.m_mode    = symbol("lattice");
+            obj.dspsetup({ 48000.0, 64 });
+            obj.list_msg(model.lat_packet, 1);
+
+            const auto recon = process_blocks(obj, bursty_res, 64);
+            REQUIRE(all_finite_bounded(recon, 1.0));
+
+            // Silent gap [2560..3071] stays cleanly silent (no noise bursts)
+            double gap_sq = 0.0;
+            for (size_t i = 2560; i < 3072; ++i) {
+                gap_sq += recon[i] * recon[i];
+            }
+            REQUIRE(std::sqrt(gap_sq / 512.0) < 1e-3);
+
+            // Sharp transient at sample 3072 is preserved accurately (~0.8)
+            REQUIRE(recon[3072] == Approx(0.8).margin(0.05));
+
+            obj.m_usegain = true;
         }
 
         WHEN("performing cross-synthesis with noise and sawtooth excitation")
@@ -371,6 +432,49 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
             }
             const auto out_tight = process_blocks(obj, make_sawtooth(2048, 110.0, 48000.0), 64);
             REQUIRE(all_finite_bounded(out_tight, 1.0));
+        }
+
+        WHEN("morphing the exact preloaded /a/ and /i/ help-patch LSF presets (@usegain 1)")
+        {
+            const std::vector<double> preset_a = {
+                0.018, 0.015, 0.0227, 0.0509, 0.0699, 0.1261, 0.1663, 0.1971, 0.2284,
+                0.2608, 0.2893, 0.3197, 0.3497, 0.3826, 0.41, 0.4417, 0.4703
+            };
+            const std::vector<double> preset_i = {
+                0.012, 0.0067, 0.0252, 0.0559, 0.0672, 0.1202, 0.1639, 0.196, 0.227,
+                0.2601, 0.2885, 0.3193, 0.3491, 0.3823, 0.4097, 0.4416, 0.4702
+            };
+
+            obj.m_mode    = symbol("lsf");
+            obj.m_usegain = true;
+            obj.m_freeze  = false;
+            obj.dspsetup({ 48000.0, 64 });
+
+            // Sawtooth excitation at 110 Hz, amplitude 0.7 (matching help patch)
+            auto saw = make_sawtooth(4096, 110.0, 48000.0);
+            for (double& s : saw) {
+                s *= 0.7;
+            }
+
+            const std::vector<double> morph_points = { 0.0, 0.5, 1.0 };
+            for (double t : morph_points) {
+                atoms pkt;
+                pkt.reserve(17);
+                for (size_t k = 0; k < 17; ++k) {
+                    pkt.push_back(preset_a[k] * (1.0 - t) + preset_i[k] * t);
+                }
+                obj.list_msg(pkt, 1);
+                const auto out = process_blocks(obj, saw, 64);
+                REQUIRE(all_finite_bounded(out, 1.0));
+
+                double peak = 0.0;
+                for (size_t i = 512; i < out.size(); ++i) {
+                    peak = std::max(peak, std::abs(out[i]));
+                }
+                // Strictly inside linear region (below 0.95 soft-limiter knee, zero distortion)
+                REQUIRE(peak > 0.05);
+                REQUIRE(peak < 0.85);
+            }
         }
 
         WHEN("clear and dspsetup sample-rate changes occur")
