@@ -65,6 +65,11 @@ bool all_finite(const std::vector<double>& buf)
     return true;
 }
 
+double mag(double a, double b)
+{
+    return std::sqrt(a * a + b * b);
+}
+
 double dft_tone_magnitude(const std::vector<double>& sig, size_t start, size_t count, double freq_hz, double sr)
 {
     double sum_cos = 0.0;
@@ -77,7 +82,7 @@ double dft_tone_magnitude(const std::vector<double>& sig, size_t start, size_t c
         sum_cos += x * w * std::cos(phase);
         sum_sin += x * w * std::sin(phase);
     }
-    return std::hypot(sum_cos, sum_sin) * (4.0 / static_cast<double>(count));
+    return mag(sum_cos, sum_sin) * (4.0 / static_cast<double>(count));
 }
 
 } // namespace
@@ -118,7 +123,7 @@ SCENARIO("icst_hilbert~ wideband 90-degree phase splitting and SSB rejection")
                     double iq_dot  = 0.0;
                     double lead_metric = 0.0;
                     for (size_t i = settle; i < total; ++i) {
-                        const double env = std::hypot(out_i[i], out_q[i]);
+                        const double env = mag(out_i[i], out_q[i]);
                         min_env          = std::min(min_env, env);
                         max_env          = std::max(max_env, env);
                         iq_dot += out_i[i] * out_q[i];
@@ -203,7 +208,7 @@ SCENARIO("icst_hilbert~ wideband 90-degree phase splitting and SSB rejection")
             auto [i96, q96] = process_blocks(obj, s96, 128);
             REQUIRE(all_finite(i96));
             REQUIRE(all_finite(q96));
-            REQUIRE(std::hypot(i96.back(), q96.back()) == Approx(1.0).margin(0.01));
+            REQUIRE(mag(i96.back(), q96.back()) == Approx(1.0).margin(0.01));
         }
     }
 }
