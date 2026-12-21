@@ -30,12 +30,13 @@ constexpr int k_mode_lsf     = 0;
 constexpr int k_mode_lattice = 1;
 
 // icstdsp::AudioAnalysis::lpctolsf / lpssynth use normalized frequency in (0.0, 0.5) (fractions of fs).
-constexpr double k_lsf_min          = 0.004;
-constexpr double k_lsf_max          = 0.496;
-constexpr double k_lsf_base_min_sep = 0.0045;
-constexpr double k_k_limit          = 0.995;
-constexpr double k_max_gain         = 4.0;
-constexpr float  k_safety_peak      = 100.0f;
+constexpr double k_lsf_min            = 0.001;
+constexpr double k_lsf_max            = 0.499;
+constexpr double k_lsf_base_min_sep   = 0.001;
+constexpr int    k_lpssynth_max_order = 16; // Above order 16, direct-form LSF cascade states grow ~2^(order/2); synthesize via passive lattice lplsynth.
+constexpr double k_k_limit            = 0.995;
+constexpr double k_max_gain           = 4.0;
+constexpr float  k_safety_peak        = 100.0f;
 
 double soft_limit_output(double x)
 {
@@ -111,6 +112,60 @@ void sanitize_lattice_coeffs(std::array<double, k_max_order>& coeffs, int order)
     }
 }
 
+// Convert sanitized even-order LSFs in (0, 0.5) -> AR polynomial -> Levinson step-down reflection coefficients.
+// Called only on the control thread (never in operator()) for high-order (> 16) passive lattice synthesis.
+void lsf_to_lattice_coeffs(const std::array<double, k_max_order>& lsf, int order, std::array<double, k_max_order>& k_out)
+{
+    constexpr double k_two_pi = 2.0 * 3.14159265358979323846;
+    std::array<double, k_max_order + 2> P {};
+    std::array<double, k_max_order + 2> Q {};
+    P[0] = 1.0;
+    P[1] = 1.0;
+    int len_p = 2;
+    Q[0] = 1.0;
+    Q[1] = -1.0;
+    int len_q = 2;
+
+    auto mul_quad = [](std::array<double, k_max_order + 2>& poly, int& len, double c) {
+        for (int i = len - 1; i >= 0; --i) {
+            poly[static_cast<size_t>(i + 2)] += poly[static_cast<size_t>(i)];
+            poly[static_cast<size_t>(i + 1)] += c * poly[static_cast<size_t>(i)];
+        }
+        len += 2;
+    };
+
+    for (int i = 0; i < order; ++i) {
+        const double c = -2.0 * std::cos(k_two_pi * lsf[static_cast<size_t>(i)]);
+        if ((i & 1) == 0) {
+            mul_quad(P, len_p, c);
+        }
+        else {
+            mul_quad(Q, len_q, c);
+        }
+    }
+
+    std::array<double, k_max_order + 1> cur {};
+    std::array<double, k_max_order + 1> nxt {};
+    for (int i = 0; i <= order; ++i) {
+        cur[static_cast<size_t>(i)] = 0.5 * (P[static_cast<size_t>(i)] + Q[static_cast<size_t>(i)]);
+    }
+
+    for (int m = order; m >= 1; --m) {
+        double km = cur[static_cast<size_t>(m)];
+        if (!std::isfinite(km)) {
+            km = 0.0;
+        }
+        km = std::clamp(km, -k_k_limit, k_k_limit);
+        k_out[static_cast<size_t>(m - 1)] = km;
+        const double inv_denom = 1.0 / (1.0 - km * km);
+        nxt[0] = 1.0;
+        for (int j = 1; j < m; ++j) {
+            nxt[static_cast<size_t>(j)] = (cur[static_cast<size_t>(j)] - km * cur[static_cast<size_t>(m - j)]) * inv_denom;
+        }
+        cur = nxt;
+    }
+}
+
 struct lpc_synth_state {
     int                 order { k_default_order };
     int                 last_mode { -1 };
@@ -156,6 +211,7 @@ struct pending_model {
     int                              mode { k_mode_lsf };
     double                           gain { 0.0 };
     std::array<double, k_max_order>  coeffs {};
+    std::array<double, k_max_order>  lattice_equiv {};
 };
 } // namespace
 
@@ -379,23 +435,29 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
             }
 
             const int mode = m_mode_val.load(std::memory_order_acquire);
+            std::array<double, k_max_order> lat_equiv {};
             if (mode == k_mode_lsf) {
                 sanitize_lsf_coeffs(coeffs, p);
+                if (p > k_lpssynth_max_order) {
+                    lsf_to_lattice_coeffs(coeffs, p, lat_equiv);
+                }
             }
             else {
                 sanitize_lattice_coeffs(coeffs, p);
+                lat_equiv = coeffs;
             }
 
             {
                 std::lock_guard<std::mutex> mlk(m_model_mutex);
-                m_pending_model.has_update = true;
-                m_pending_model.order      = p;
-                m_pending_model.mode       = mode;
-                m_pending_model.gain       = gain;
-                m_pending_model.coeffs     = coeffs;
-                m_last_accepted_gain       = gain;
-                m_last_accepted_order      = p;
-                m_last_accepted_coeffs     = coeffs;
+                m_pending_model.has_update    = true;
+                m_pending_model.order         = p;
+                m_pending_model.mode          = mode;
+                m_pending_model.gain          = gain;
+                m_pending_model.coeffs        = coeffs;
+                m_pending_model.lattice_equiv = lat_equiv;
+                m_last_accepted_gain          = gain;
+                m_last_accepted_order         = p;
+                m_last_accepted_coeffs        = coeffs;
             }
             return {};
         }
@@ -510,14 +572,14 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
             std::unique_lock<std::mutex> mlk(m_model_mutex, std::try_to_lock);
             if (mlk.owns_lock() && m_pending_model.has_update && m_pending_model.order == p) {
                 st.gain_curr = m_pending_model.gain;
-                if (m_pending_model.mode == k_mode_lsf) {
+                if (m_pending_model.mode == k_mode_lsf && p <= k_lpssynth_max_order) {
                     for (int i = 0; i < p; ++i) {
                         st.lsf_curr[static_cast<size_t>(i)] = static_cast<float>(m_pending_model.coeffs[static_cast<size_t>(i)]);
                     }
                 }
                 else {
                     for (int i = 0; i < p; ++i) {
-                        st.lat_curr[static_cast<size_t>(i)] = m_pending_model.coeffs[static_cast<size_t>(i)];
+                        st.lat_curr[static_cast<size_t>(i)] = m_pending_model.lattice_equiv[static_cast<size_t>(i)];
                     }
                 }
                 m_pending_model.has_update = false;
@@ -527,6 +589,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
         const double* in_exc    = input.samples(0);
         const bool    use_gain  = m_usegain_val.load(std::memory_order_acquire);
         const double  g_target  = use_gain ? st.gain_curr : 1.0;
+        const bool    use_lps   = (mode == k_mode_lsf && p <= k_lpssynth_max_order);
         const long    chunk_max = static_cast<long>(st.scratch.size());
         long          processed = 0;
 
@@ -543,7 +606,7 @@ class icst_lpc_synth : public object<icst_lpc_synth>, public vector_operator<>
                 st.scratch[static_cast<size_t>(i)] = std::isfinite(x) ? static_cast<float>(x * g) : 0.0f;
             }
 
-            if (mode == k_mode_lsf) {
+            if (use_lps) {
                 // Always use gliding lpssynth so continuation state c[0..2*order] layout stays consistent
                 icstdsp::AudioAnalysis::lpssynth(
                     st.scratch.data(), st.lsf_prev.data(), st.lsf_curr.data(),

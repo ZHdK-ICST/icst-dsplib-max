@@ -358,10 +358,10 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
             REQUIRE(san_lsf.size() == 16);
             for (size_t i = 0; i < san_lsf.size(); ++i) {
                 REQUIRE(std::isfinite(san_lsf[i]));
-                REQUIRE(san_lsf[i] >= 0.004 - 1e-9);
-                REQUIRE(san_lsf[i] <= 0.496 + 1e-9);
+                REQUIRE(san_lsf[i] >= 0.001 - 1e-9);
+                REQUIRE(san_lsf[i] <= 0.499 + 1e-9);
                 if (i > 0) {
-                    REQUIRE(san_lsf[i] >= san_lsf[i - 1] + 0.0045 - 1e-9);
+                    REQUIRE(san_lsf[i] >= san_lsf[i - 1] + 0.001 - 1e-9);
                 }
             }
             const auto out_bad_lsf = process_blocks(obj, make_white_noise(4096), 64);
@@ -428,7 +428,7 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
             obj.list_msg(tight_lsf, 1);
             const auto san = obj.last_accepted_coeffs();
             for (size_t i = 1; i < san.size(); ++i) {
-                REQUIRE(san[i] - san[i - 1] >= 0.0045 - 1e-9);
+                REQUIRE(san[i] - san[i - 1] >= 0.001 - 1e-9);
             }
             const auto out_tight = process_blocks(obj, make_sawtooth(2048, 110.0, 48000.0), 64);
             REQUIRE(all_finite_bounded(out_tight, 1.0));
@@ -510,6 +510,120 @@ SCENARIO("icst_lpc_synth~ resynthesizes LSF and lattice models stably")
                 lat_rms_vals.push_back(rms_range(out, 512));
             }
             REQUIRE(std::abs(lat_rms_vals[0] - lat_rms_vals[2]) > 0.02);
+        }
+
+        WHEN("performing dynamic multi-hop round-trip resynthesis at order 24 in both LSF and lattice modes")
+        {
+            // Dynamic percussive + tonal signal (mimicking drumLoop / anton) with hop-by-hop model updates
+            constexpr double sr    = 48000.0;
+            constexpr size_t total = 8192;
+            constexpr int    order = 24;
+            constexpr int    n     = 1024;
+            constexpr int    hop   = 256;
+
+            std::vector<double> sig(total, 0.0);
+            for (size_t i = 0; i < total; ++i) {
+                const double t   = static_cast<double>(i) / sr;
+                const double env = std::exp(-static_cast<double>(i % 2048) / 350.0);
+                const double thump = 0.65 * env * std::sin(k_two_pi * (75.0 + 180.0 * env) * t);
+                const double tone  = 0.20 * std::sin(k_two_pi * 440.0 * t) + 0.12 * std::sin(k_two_pi * 1320.0 * t);
+                sig[i] = thump + tone;
+            }
+
+            std::vector<float> win(n, 0.0f);
+            for (int i = 0; i < n; ++i) {
+                win[static_cast<size_t>(i)] = static_cast<float>(0.5 * (1.0 - std::cos(k_two_pi * static_cast<double>(i) / static_cast<double>(n - 1))));
+            }
+            std::vector<float> lag_w(order + 1, 1.0f);
+            for (int l = 1; l <= order; ++l) {
+                const double x = k_two_pi * 60.0 * static_cast<double>(l) / sr;
+                lag_w[static_cast<size_t>(l)] = static_cast<float>(std::exp(-0.5 * x * x));
+            }
+
+            for (const char* mode_name : { "lsf", "lattice" }) {
+                obj.m_order   = order;
+                obj.m_mode    = symbol(mode_name);
+                obj.m_usegain = false;
+                obj.m_freeze  = false;
+                obj.dspsetup({ sr, 64 });
+
+                std::vector<float>  ring(n, 0.0f), frame(n, 0.0f), acorr(order + 1, 0.0f), fir_c(order, 0.0f);
+                std::vector<double> a(order + 1, 0.0), k_vec(order, 0.0);
+                a[0] = 1.0;
+                std::vector<float> lsf(order, 0.0f);
+                std::vector<float> fir_work(static_cast<size_t>(icstdsp::AudioAnalysis::lpanalyze_worksize(order)), 0.0f);
+                std::vector<float> lsf_work(static_cast<size_t>(icstdsp::AudioAnalysis::lpctolsf_worksize(order, 1024)), 0.0f);
+
+                std::vector<double> recon(total, 0.0);
+                int wpos = 0, hopc = 0;
+
+                for (size_t pos = 0; pos + 64 <= total; pos += 64) {
+                    std::vector<float> res_f(64, 0.0f);
+                    for (int i = 0; i < 64; ++i) {
+                        const float xf = static_cast<float>(sig[pos + static_cast<size_t>(i)]);
+                        res_f[static_cast<size_t>(i)] = xf;
+                        ring[static_cast<size_t>(wpos)] = xf;
+                        wpos = (wpos + 1) % n;
+                    }
+                    icstdsp::AudioAnalysis::lpanalyze(res_f.data(), fir_c.data(), a.data(), 64, order, fir_work.data());
+
+                    std::vector<double> res_d(64, 0.0);
+                    for (int i = 0; i < 64; ++i) {
+                        res_d[static_cast<size_t>(i)] = static_cast<double>(res_f[static_cast<size_t>(i)]);
+                    }
+                    const auto block_out = process_blocks(obj, res_d, 64);
+                    std::copy(block_out.begin(), block_out.end(), recon.begin() + static_cast<ptrdiff_t>(pos));
+
+                    hopc += 64;
+                    if (hopc >= hop) {
+                        hopc = 0;
+                        const int tail = n - wpos;
+                        std::copy_n(ring.data() + wpos, static_cast<size_t>(tail), frame.data());
+                        if (wpos > 0) {
+                            std::copy_n(ring.data(), static_cast<size_t>(wpos), frame.data() + tail);
+                        }
+                        double mu = 0.0;
+                        for (float v : frame) mu += static_cast<double>(v);
+                        mu /= static_cast<double>(n);
+                        for (int i = 0; i < n; ++i) {
+                            frame[static_cast<size_t>(i)] = static_cast<float>(static_cast<double>(frame[static_cast<size_t>(i)]) - mu) * win[static_cast<size_t>(i)];
+                        }
+                        icstdsp::BlkDsp::bacorr(acorr.data(), frame.data(), order + 1, n);
+                        acorr[0] *= 1.001f;
+                        for (int l = 1; l <= order; ++l) {
+                            acorr[static_cast<size_t>(l)] *= lag_w[static_cast<size_t>(l)];
+                        }
+                        icstdsp::AudioAnalysis::lpdurbin(a.data(), k_vec.data(), acorr.data(), order);
+
+                        atoms pkt;
+                        pkt.reserve(static_cast<size_t>(order + 1));
+                        pkt.push_back(0.05);
+                        if (std::string(mode_name) == "lsf") {
+                            if (icstdsp::AudioAnalysis::lpctolsf(lsf.data(), a.data(), order, 1024, lsf_work.data())) {
+                                for (int i = 0; i < order; ++i) pkt.push_back(static_cast<double>(lsf[static_cast<size_t>(i)]));
+                                obj.list_msg(pkt, 1);
+                            }
+                        }
+                        else {
+                            for (int i = 0; i < order; ++i) pkt.push_back(k_vec[static_cast<size_t>(i)]);
+                            obj.list_msg(pkt, 1);
+                        }
+                    }
+                }
+
+                REQUIRE(all_finite_bounded(recon, 1.0));
+                double err_sq = 0.0, ref_sq = 0.0;
+                for (size_t i = 2048; i < total; ++i) {
+                    const double d = recon[i] - sig[i];
+                    err_sq += d * d;
+                    ref_sq += sig[i] * sig[i];
+                }
+                const double snr_db = 10.0 * std::log10(ref_sq / std::max(err_sq, 1e-12));
+                REQUIRE(snr_db > 12.0);
+            }
+
+            obj.m_order   = 16;
+            obj.m_usegain = true;
         }
 
         WHEN("clear and dspsetup sample-rate changes occur")
